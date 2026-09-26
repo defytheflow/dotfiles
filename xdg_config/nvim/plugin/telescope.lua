@@ -1,6 +1,15 @@
 local telescope = require("telescope")
 local actions = require("telescope.actions")
 
+local function is_arc_repo()
+  if vim.fn.executable("arc") ~= 1 then return false end
+
+  vim.fn.system({ "arc", "root" })
+  return vim.v.shell_error == 0
+end
+
+local arc_repo = is_arc_repo()
+
 local grep_args = { "--glob", "!**/node_modules/**", "--glob", "!**/.git/**" }
 
 telescope.setup {
@@ -74,6 +83,32 @@ telescope.setup {
 
 pcall(require("telescope").load_extension, "fzf")
 require("telescope").load_extension("emoji")
+
+if arc_repo then
+  telescope.load_extension("arc")
+end
+
+local function vcs_picker(arc_picker, git_picker, opts)
+  return function()
+    local picker_opts = opts and vim.deepcopy(opts) or nil
+
+    if arc_repo then
+      telescope.extensions.arc[arc_picker]()
+    else
+      require("telescope.builtin")[git_picker](picker_opts)
+    end
+  end
+end
+
+-- Telescope arc
+if arc_repo then
+  vim.keymap.set('n', '<leader>as', "<cmd>Telescope arc status<cr>")
+  vim.keymap.set('n', '<leader>af', "<cmd>Telescope arc ls_files<cr>")
+  vim.keymap.set('n', '<leader>ac', "<cmd>Telescope arc commits<cr>")
+  vim.keymap.set('n', '<leader>ab', "<cmd>Telescope arc branches<cr>")
+  vim.keymap.set('n', '<leader>at', "<cmd>Telescope arc stash<cr>")
+  vim.keymap.set('n', '<leader>ap', "<cmd>Telescope arc pr_list<cr>")
+end
 
 local status_opts = {
   layout_config = {
