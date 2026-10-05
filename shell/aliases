@@ -446,6 +446,7 @@ if command -v arc >/dev/null; then
   alias ad='arc diff'
   alias ads='arc diff --staged'
   alias al='arc log'
+  alias als='arc log --stat'
   alias ap='arc push'
   alias apf='arc push --force'
   alias apl='arc pull'
