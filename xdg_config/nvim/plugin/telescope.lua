@@ -86,34 +86,36 @@ local function vcs_picker(arc_picker, git_picker, opts)
     local picker_opts = opts and vim.deepcopy(opts) or nil
 
     if arc_repo then
-      telescope.extensions.arc[arc_picker]()
+      telescope.extensions.arc[arc_picker](picker_opts)
     else
       require("telescope.builtin")[git_picker](picker_opts)
     end
   end
 end
 
--- Telescope arc
-if arc_repo then
-  vim.keymap.set('n', '<leader>as', "<cmd>Telescope arc status<cr>")
-  vim.keymap.set('n', '<leader>af', "<cmd>Telescope arc ls_files<cr>")
-  vim.keymap.set('n', '<leader>ac', "<cmd>Telescope arc commits<cr>")
-  vim.keymap.set('n', '<leader>ab', "<cmd>Telescope arc branches<cr>")
-  vim.keymap.set('n', '<leader>at', "<cmd>Telescope arc stash<cr>")
-  vim.keymap.set('n', '<leader>ap', "<cmd>Telescope arc pr_list<cr>")
-end
-
-local status_opts = {
+local status_picker = vcs_picker("status", "git_status", {
+  -- Arc provides its own preview-command hook.
+  preview_cmd = arc_repo and {
+    staged = [[arc diff --git --no-color --cached -- "%s" | delta --paging=always --pager='less -Rc']],
+    unstaged = [[arc diff --git --no-color -- "%s" | delta --paging=always --pager='less -Rc']],
+    untracked = [[bat --color=always --style=plain --paging=always --pager='less -Rc' -- "%s"]],
+  } or nil,
   layout_config = {
     preview_cutoff = 0,
     preview_height = 0.65,
     width = 0.95,
     height = 0.95,
   }
-}
+})
 
-local function status_picker()
-  require("telescope.builtin").git_status(vim.deepcopy(status_opts))
+-- Telescope arc
+if arc_repo then
+  vim.keymap.set("n", "<leader>as", status_picker, { desc = "[A]rc [S]tatus" })
+  vim.keymap.set('n', '<leader>af', "<cmd>Telescope arc ls_files<cr>")
+  vim.keymap.set('n', '<leader>ac', "<cmd>Telescope arc commits<cr>")
+  vim.keymap.set('n', '<leader>ab', "<cmd>Telescope arc branches<cr>")
+  vim.keymap.set('n', '<leader>at', "<cmd>Telescope arc stash<cr>")
+  vim.keymap.set('n', '<leader>ap', "<cmd>Telescope arc pr_list<cr>")
 end
 
 vim.keymap.set("n", "<leader>gf", require("telescope.builtin").git_files, { desc = "Search [G]it [F]iles" })
@@ -147,8 +149,8 @@ vim.keymap.set("n", "<leader>sk", require("telescope.builtin").keymaps, { desc =
 vim.keymap.set("n", "<leader>sd", require("telescope.builtin").diagnostics, { desc = "[S]earch [D]iagnostics" })
 vim.keymap.set("n", "<leader>sr", require("telescope.builtin").resume, { desc = "[S]earch [R]esume" })
 vim.keymap.set("n", "<leader>sH", require("telescope.builtin").search_history, { desc = "[S]earch [H]istory" })
-vim.keymap.set("n", "<leader>sb", require("telescope.builtin").git_branches, { desc = "[S]earch VCS [B]ranches" })
-vim.keymap.set("n", "<leader>sc", require("telescope.builtin").git_commits, { desc = "[S]earch VCS [C]ommits" })
+vim.keymap.set("n", "<leader>sb", vcs_picker("branches", "git_branches"), { desc = "[S]earch VCS [B]ranches" })
+vim.keymap.set("n", "<leader>sc", vcs_picker("commits", "git_commits"), { desc = "[S]earch VCS [C]ommits" })
 vim.keymap.set("n", "<leader>ss", status_picker, { desc = "[S]earch VCS [S]tatus" })
 vim.keymap.set("n", "<leader>se", "<cmd>Telescope emoji<cr>", { desc = "[S]earch [E]moji" })
 vim.keymap.set("n", "<leader>sv", function()
