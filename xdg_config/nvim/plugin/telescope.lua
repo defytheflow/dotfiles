@@ -4,6 +4,9 @@ local actions = require("telescope.actions")
 local arc_repo = require("defytheflow.vcs").is_arc_repo()
 
 local grep_args = { "--glob", "!**/node_modules/**", "--glob", "!**/.git/**" }
+if arc_repo then
+  vim.list_extend(grep_args, { "--no-require-git", "--glob", "!**/.arc/**" })
+end
 
 telescope.setup {
   defaults = {
@@ -80,7 +83,6 @@ telescope.setup {
 
 pcall(require("telescope").load_extension, "fzf")
 require("telescope").load_extension("emoji")
-
 if arc_repo then
   telescope.load_extension("arc")
 end
