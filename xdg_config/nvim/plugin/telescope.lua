@@ -64,6 +64,10 @@ telescope.setup {
       hidden = true,
       find_command = function(opts)
         local command = { "rg", "--files", "--color", "never", "--glob", "!**/.git/**" }
+        if arc_repo then
+          -- Ripgrep otherwise skips .gitignore files outside Git repositories.
+          vim.list_extend(command, { "--no-require-git", "--glob", "!**/.arc/**" })
+        end
         if not opts.no_ignore then
           vim.list_extend(command, { "--glob", "!**/node_modules/**" })
         end
