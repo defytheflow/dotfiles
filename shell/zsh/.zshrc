@@ -62,7 +62,9 @@ if ! zplug check --verbose; then
 fi
 
 zplug load # --verbose
-# Restore job control before zplug runs its first periodic hook.
+# zplug disables job control while loading plugins. Restore it here so its
+# first-prompt hook skips logging "turn monitor on". That log starts Python
+# through pyenv and noticeably delays the prompt on this machine.
 [[ -t 0 ]] && setopt monitor
 #}}}
 
@@ -71,7 +73,8 @@ setopt autocd autopushd # don't type cd.
 setopt interactive_comments # allow comments in interactive shells.
 setopt menu_complete # auto-insert first possible completion.
 
-# Register a named hook so other plugins can still use add-zsh-hook.
+# List the directory after cd using a named hook. Defining a function as
+# add-zsh-hook ... (){ ... } would overwrite add-zsh-hook itself and break fnm.
 autoload -Uz add-zsh-hook
 _list_directory_after_cd() {
   if command -v exa >/dev/null; then
