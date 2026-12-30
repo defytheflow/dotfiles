@@ -2,12 +2,12 @@ import * as os from "node:os";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import * as util from "node:util";
-import { exec as nodeExec } from "node:child_process";
+import { exec as nodeExec, execFile } from "node:child_process";
 const exec = util.promisify(nodeExec);
 
 const HOME = os.homedir();
 const XDG_CONFIG_HOME = process.env.XDG_CONFIG_HOME || path.join(HOME, ".config");
-const DOTFILES_HOME = path.dirname(__dirname);
+const DOTFILES_HOME = path.resolve(path.dirname(process.argv[1]), "..");
 
 const MY_HOME = path.join(DOTFILES_HOME, "home");
 const MY_XDG_CONFIG_HOME = path.join(DOTFILES_HOME, "xdg_config");
@@ -35,6 +35,10 @@ const npmInstall: InstallFn = name =>
 const pipInstall: InstallFn = name => `command -v "${name}" >/dev/null  || pipx install "${name}"`;
 
 async function createSymlinks() {
+  const linkCodex = path.join(DOTFILES_HOME, "install/link-codex.sh");
+  const { stderr } = await util.promisify(execFile)("sh", [linkCodex]);
+  if (stderr) process.stderr.write(stderr);
+
   for (const fileOrDirName of (await fs.readdir(MY_XDG_CONFIG_HOME)).sort(sortAlpha)) {
     await symlink(
       path.join(MY_XDG_CONFIG_HOME, fileOrDirName),
