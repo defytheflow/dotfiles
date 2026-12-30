@@ -12,7 +12,7 @@
 
   //* Inlay Hints.
   // bind is the same as switch languages on mac os
-  "editor.inlayHints.enabled": "off",
+  "editor.inlayHints.enabled": "on",
   "editor.inlayHints.padding": true,
 
   //* Unicode.
