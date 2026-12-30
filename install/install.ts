@@ -2,7 +2,7 @@ import * as os from "node:os";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import * as util from "node:util";
-import { exec as nodeExec, execFile } from "node:child_process";
+import { exec as nodeExec } from "node:child_process";
 const exec = util.promisify(nodeExec);
 
 const HOME = os.homedir();
@@ -34,10 +34,29 @@ const npmInstall: InstallFn = name =>
 
 const pipInstall: InstallFn = name => `command -v "${name}" >/dev/null  || pipx install "${name}"`;
 
+async function linkCodexInstructions() {
+  const source = path.join(DOTFILES_HOME, "codex/AGENTS.md");
+  const codexHome = process.env.CODEX_HOME || path.join(HOME, ".codex");
+  const destination = path.join(codexHome, "AGENTS.md");
+
+  await fs.access(source);
+  await fs.mkdir(codexHome, { recursive: true, mode: 0o700 });
+
+  // Never replace personal instructions, including a link to another checkout.
+  try {
+    await fs.symlink(source, destination);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+    const existing = await fs.lstat(destination);
+    if (existing.isSymbolicLink() && path.resolve(codexHome, await fs.readlink(destination)) === source) {
+      return;
+    }
+    console.warn(`Keeping existing ${destination}. Review it before linking ${source}.`);
+  }
+}
+
 async function createSymlinks() {
-  const linkCodex = path.join(DOTFILES_HOME, "install/link-codex.sh");
-  const { stderr } = await util.promisify(execFile)("sh", [linkCodex]);
-  if (stderr) process.stderr.write(stderr);
+  await linkCodexInstructions();
 
   for (const fileOrDirName of (await fs.readdir(MY_XDG_CONFIG_HOME)).sort(sortAlpha)) {
     await symlink(

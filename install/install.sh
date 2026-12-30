@@ -140,8 +140,6 @@ create_dirs() {
 create_symlinks() {
   log 'Creating symlinks.'
 
-  sh "$(dirname "$0")/link-codex.sh" || exit 1
-
   if command -v code >/dev/null; then
     if [ "${ON_MAC}" ]; then
       dest="${HOME}/Library/Application Support/Code/User"
