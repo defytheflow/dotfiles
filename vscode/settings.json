@@ -653,7 +653,7 @@
     { "before": ["<leader>", "r", "n"], "commands": ["editor.action.rename"] },
     { "before": ["<leader>", "c", "a"], "commands": ["editor.action.codeAction"] },
     { "before": ["<leader>", "p", "r"], "commands": ["editor.action.goToReferences"] },
-    { "before": ["g", "r"], "commands": ["editor.action.goToReferences"] },
+    { "before": ["g", "r"], "commands": ["references-view.findReferences"] },
     { "before": ["<leader>", "h", "s"], "commands": ["git.stageSelectedRanges"] },
     { "before": ["<leader>", "h", "r"], "commands": ["git.revertSelectedRanges"] },
     {
@@ -688,6 +688,14 @@
         "list.focusDown",
         "explorer.openAndPassFocus"
       ]
+    },
+    {
+      "before": ["[", "d"],
+      "commands": ["editor.action.marker.prev", "closeMarkersNavigation"]
+    },
+    {
+      "before": ["]", "d"],
+      "commands": ["editor.action.marker.next", "closeMarkersNavigation"]
     },
     {
       "before": ["[", "g"],

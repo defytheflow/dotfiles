@@ -40,11 +40,5 @@ local_aliases
 /TODO.md
 /vscode/mcp.json
 /vscode/chatLanguageModels.json
-/cursor/mcp.json
-/cursor/chatLanguageModels.json
 /shell/zsh/credentials.zsh
 /shell/zsh/local.zsh
-
-# cursor
-cursor/*Storage
-cursor/*History
