@@ -36,6 +36,15 @@ install/node_modules
 # custom
 local_aliases
 
+# Local maintenance notes and machine-specific settings
+/TODO.md
+/vscode/mcp.json
+/vscode/chatLanguageModels.json
+/cursor/mcp.json
+/cursor/chatLanguageModels.json
+/shell/zsh/credentials.zsh
+/shell/zsh/local.zsh
+
 # cursor
 cursor/*Storage
 cursor/*History

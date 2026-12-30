@@ -199,7 +199,8 @@ zstyle ':vcs_info:*+*:*' debug false
 # zstyle ':vcs_info:git*+set-message:*' hooks git-untracked git-stash git-remotebranch git-status
 zstyle ':vcs_info:git*+set-message:*' hooks git-stash git-remotebranch git-status git-commit-count
 
-GIT_CONFIG_USER_NAME=$(git config --global user.name)
+# Read both the shared XDG config and Git's per-machine ~/.gitconfig.
+GIT_CONFIG_USER_NAME=$(git config --get user.name)
 
 function +vi-git-commit-count() {
   # `refs/heads/` prefix before hook_com[branch] is needed in case branch has the same name as
@@ -414,7 +415,7 @@ export PATH="${BUN_INSTALL}/bin:${PATH}"
 
 # pnpm
 export PNPM_HOME="${HOME}/.local/share/pnpm"
-export PATH="${PNPM_HOME}:${PATH}"
+export PATH="${PNPM_HOME}/bin:${PATH}"
 
 # go
 export PATH="/usr/local/go/bin:${PATH}"

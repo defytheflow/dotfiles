@@ -30,3 +30,8 @@ export EDITOR='nvim'
 # `:make` command
 export CXX='clang++'
 export CXXFLAGS="-std=c++20 -Wall -Wextra -Wpedantic"
+
+# Optional machine-specific environment, outside the dotfiles checkout.
+if [[ -r "$HOME/.config/zsh/local.zsh" ]]; then
+  source "$HOME/.config/zsh/local.zsh"
+fi
