@@ -7,7 +7,7 @@ const exec = util.promisify(nodeExec);
 
 const HOME = os.homedir();
 const XDG_CONFIG_HOME = process.env.XDG_CONFIG_HOME || path.join(HOME, ".config");
-const DOTFILES_HOME = path.resolve(path.dirname(process.argv[1]), "..");
+const DOTFILES_HOME = path.dirname(__dirname);
 
 const MY_HOME = path.join(DOTFILES_HOME, "home");
 const MY_XDG_CONFIG_HOME = path.join(DOTFILES_HOME, "xdg_config");
