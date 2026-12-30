@@ -8,6 +8,7 @@
 [[ -f "${ZDOTDIR}/.zshenv" ]] && source "${ZDOTDIR}/.zshenv"
 
 ZSH_CACHE="${HOME}/.cache/zsh"
+[[ -d "$ZSH_CACHE" ]] || mkdir -p "$ZSH_CACHE"
 
 # brew.
 case $OSTYPE in
@@ -19,14 +20,18 @@ esac
 # plugins {{{
 export ZPLUG_HOME="${HOME}/.config/zplug"
 export ZPLUG_CACHE_DIR="${HOME}/.cache/zplug"
+export ZPLUG_LOADFILE="${ZPLUG_LOADFILE:-${ZPLUG_HOME}/packages.zsh}"
 
 [[ -d "${ZPLUG_HOME}" ]] || git clone https://github.com/zplug/zplug "${ZPLUG_HOME}"
+[[ -e "$ZPLUG_LOADFILE" ]] || touch "$ZPLUG_LOADFILE"
 source "${ZPLUG_HOME}/init.zsh"
 
 zplug 'zplug/zplug', hook-build:'zplug --self-manage'
 zplug 'zsh-users/zsh-syntax-highlighting', defer:2
 # zplug 'plugins/command-not-found', from:oh-my-zsh
-zplug 'plugins/fzf', from:oh-my-zsh
+if command -v fzf >/dev/null; then
+  zplug 'plugins/fzf', from:oh-my-zsh
+fi
 zplug 'kutsan/zsh-system-clipboard'
 
 zplug "zsh-users/zsh-history-substring-search"
@@ -57,6 +62,8 @@ if ! zplug check --verbose; then
 fi
 
 zplug load # --verbose
+# Restore job control before zplug runs its first periodic hook.
+[[ -t 0 ]] && setopt monitor
 #}}}
 
 # options {{{
@@ -64,20 +71,20 @@ setopt autocd autopushd # don't type cd.
 setopt interactive_comments # allow comments in interactive shells.
 setopt menu_complete # auto-insert first possible completion.
 
-# ls directory after cd.
-autoload -U add-zsh-hook
-if command -v exa >/dev/null; then
-  add-zsh-hook -Uz chpwd (){ exa -F; }
-else
-  case $OSTYPE in
-  darwin*)
-    add-zsh-hook -Uz chpwd (){ ls -hF --color=auto; }
-    ;;
-  linux*)
-    add-zsh-hook -Uz chpwd (){ ls -vhF --color=auto; }
-    ;;
-  esac
-fi
+# Register a named hook so other plugins can still use add-zsh-hook.
+autoload -Uz add-zsh-hook
+_list_directory_after_cd() {
+  if command -v exa >/dev/null; then
+    exa -F
+  else
+    case $OSTYPE in
+      darwin*) command ls -hF --color=auto ;;
+      linux*)  command ls -vhF --color=auto ;;
+      *)       command ls -F ;;
+    esac
+  fi
+}
+add-zsh-hook chpwd _list_directory_after_cd
 #}}}
 
 # history {{{
