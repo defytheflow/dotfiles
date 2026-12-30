@@ -14,6 +14,8 @@ ranger/plugins/*
 vscode/*Storage
 vscode/*History
 vscode/sync
+/vscode/mcp.json
+/vscode/chatLanguageModels.json
 
 # wm
 wm/awesome/vicious
@@ -22,6 +24,8 @@ wm/awesome/vicious
 shell/zsh/.zsh_sessions
 shell/zsh/.zsh_history
 shell/zsh/.zcompdump
+shell/zsh/credentials.zsh
+shell/zsh/local.zsh
 
 # ghc
 home/.ghc/ghci_history
