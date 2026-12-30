@@ -8,6 +8,7 @@
 [[ -f "${ZDOTDIR}/.zshenv" ]] && source "${ZDOTDIR}/.zshenv"
 
 ZSH_CACHE="${HOME}/.cache/zsh"
+[[ -d "$ZSH_CACHE" ]] || mkdir -p "$ZSH_CACHE"
 
 # brew.
 case $OSTYPE in
@@ -19,14 +20,18 @@ esac
 # plugins {{{
 export ZPLUG_HOME="${HOME}/.config/zplug"
 export ZPLUG_CACHE_DIR="${HOME}/.cache/zplug"
+export ZPLUG_LOADFILE="${ZPLUG_LOADFILE:-${ZPLUG_HOME}/packages.zsh}"
 
 [[ -d "${ZPLUG_HOME}" ]] || git clone https://github.com/zplug/zplug "${ZPLUG_HOME}"
+[[ -e "$ZPLUG_LOADFILE" ]] || touch "$ZPLUG_LOADFILE"
 source "${ZPLUG_HOME}/init.zsh"
 
 zplug 'zplug/zplug', hook-build:'zplug --self-manage'
 zplug 'zsh-users/zsh-syntax-highlighting', defer:2
 # zplug 'plugins/command-not-found', from:oh-my-zsh
-zplug 'plugins/fzf', from:oh-my-zsh
+if command -v fzf >/dev/null; then
+  zplug 'plugins/fzf', from:oh-my-zsh
+fi
 zplug 'kutsan/zsh-system-clipboard'
 
 zplug "zsh-users/zsh-history-substring-search"
@@ -57,6 +62,10 @@ if ! zplug check --verbose; then
 fi
 
 zplug load # --verbose
+# zplug disables job control while loading plugins. Restore it here so its
+# first-prompt hook skips logging "turn monitor on". That log starts Python
+# through pyenv and noticeably delays the prompt on this machine.
+[[ -t 0 ]] && setopt monitor
 #}}}
 
 # options {{{
@@ -64,20 +73,21 @@ setopt autocd autopushd # don't type cd.
 setopt interactive_comments # allow comments in interactive shells.
 setopt menu_complete # auto-insert first possible completion.
 
-# ls directory after cd.
-autoload -U add-zsh-hook
-if command -v exa >/dev/null; then
-  add-zsh-hook -Uz chpwd (){ exa -F; }
-else
-  case $OSTYPE in
-  darwin*)
-    add-zsh-hook -Uz chpwd (){ ls -hF --color=auto; }
-    ;;
-  linux*)
-    add-zsh-hook -Uz chpwd (){ ls -vhF --color=auto; }
-    ;;
-  esac
-fi
+# List the directory after cd using a named hook. Defining a function as
+# add-zsh-hook ... (){ ... } would overwrite add-zsh-hook itself and break fnm.
+autoload -Uz add-zsh-hook
+_list_directory_after_cd() {
+  if command -v exa >/dev/null; then
+    exa -F
+  else
+    case $OSTYPE in
+      darwin*) command ls -hF --color=auto ;;
+      linux*)  command ls -vhF --color=auto ;;
+      *)       command ls -F ;;
+    esac
+  fi
+}
+add-zsh-hook chpwd _list_directory_after_cd
 #}}}
 
 # history {{{
@@ -192,7 +202,8 @@ zstyle ':vcs_info:*+*:*' debug false
 # zstyle ':vcs_info:git*+set-message:*' hooks git-untracked git-stash git-remotebranch git-status
 zstyle ':vcs_info:git*+set-message:*' hooks git-stash git-remotebranch git-status git-commit-count
 
-GIT_CONFIG_USER_NAME=$(git config --global user.name)
+# Read both the shared XDG config and Git's per-machine ~/.gitconfig.
+GIT_CONFIG_USER_NAME=$(git config --get user.name)
 
 function +vi-git-commit-count() {
   # `refs/heads/` prefix before hook_com[branch] is needed in case branch has the same name as
@@ -407,7 +418,7 @@ export PATH="${BUN_INSTALL}/bin:${PATH}"
 
 # pnpm
 export PNPM_HOME="${HOME}/.local/share/pnpm"
-export PATH="${PNPM_HOME}:${PATH}"
+export PATH="${PNPM_HOME}/bin:${PATH}"
 
 # go
 export PATH="/usr/local/go/bin:${PATH}"
