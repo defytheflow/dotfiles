@@ -1,7 +1,11 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { configs } from "../configs";
 
-export function checkInventory(root: string, sources: string[]) {
+export function doctor(
+  root = join(__dirname, "../.."),
+  sources = Object.values(configs).flatMap(config => config.sources),
+) {
   const issues: string[] = [];
 
   for (const source of sources) {

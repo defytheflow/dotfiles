@@ -3,8 +3,8 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import * as util from "node:util";
 import { exec as nodeExec } from "node:child_process";
-import { configs } from "./configs";
-import { checkInventory } from "./doctor";
+import { doctor } from "./commands/doctor";
+import { list } from "./commands/list";
 
 const exec = util.promisify(nodeExec);
 
@@ -45,22 +45,6 @@ Planned options:
       --all           Select all applicable non-legacy items
       --group <name>  Select a package group`;
 
-function listConfigs(verbose: boolean) {
-  const platforms = { darwin: "macOS", linux: "Linux", win32: "Windows" };
-  for (const category of ["essential", "optional", "legacy"]) {
-    console.log(category);
-    for (const [name, config] of Object.entries(configs)) {
-      if (config.category !== category) continue;
-      const label = config.platform ? ` (${platforms[config.platform]} only)` : "";
-      console.log(`  ${name}${label}`);
-      if (verbose) {
-        for (const source of config.sources) console.log(`    ${source}`);
-      }
-    }
-    console.log();
-  }
-}
-
 function main(args: string[]) {
   const { values, positionals } = util.parseArgs({
     args,
@@ -85,8 +69,7 @@ function main(args: string[]) {
   if (!commands.includes(command)) throw new Error(`Unknown command: ${command}`);
   if (command === "doctor") {
     if (args.length !== 1) throw new Error("Usage: doctor");
-    const sources = Object.values(configs).flatMap(config => config.sources);
-    const issues = checkInventory(DOTFILES_HOME, sources);
+    const issues = doctor();
     if (issues.length === 0) {
       console.log("Configuration inventory looks good.");
     } else {
@@ -102,7 +85,7 @@ function main(args: string[]) {
     if (values.all || values.yes || values["dry-run"] || values.group !== undefined) {
       throw new Error("Only --verbose and --help are supported with list.");
     }
-    return listConfigs(values.verbose ?? false);
+    return list(values.verbose ?? false);
   }
   throw new Error(`Command "${command}" is not implemented yet.`);
 }

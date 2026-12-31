@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { configs, filesIn } from "./configs";
-import { checkInventory } from "./doctor";
+import { doctor } from "./commands/doctor";
 
 test("doctor reports missing and unregistered sources and respects managed directories", () => {
   const root = mkdtempSync(join(tmpdir(), "dots-doctor-"));
@@ -17,7 +17,7 @@ test("doctor reports missing and unregistered sources and respects managed direc
     mkdirSync(join(root, "xdg_config/nvim"), { recursive: true });
     writeFileSync(join(root, "xdg_config/nvim/init.lua"), "");
     mkdirSync(join(root, "xdg_config/btop"));
-    assert.deepEqual(checkInventory(root, ["home/.inputrc", "xdg_config/nvim"]), [
+    assert.deepEqual(doctor(root, ["home/.inputrc", "xdg_config/nvim"]), [
       "Missing source: home/.inputrc",
       "Unregistered configuration: home/.psqlrc",
       "Unregistered configuration: xdg_config/btop",
