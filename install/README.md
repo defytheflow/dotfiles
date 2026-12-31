@@ -14,6 +14,8 @@ bun install/install.ts --help
 bun install/install.ts list
 bun install/install.ts list configs --verbose
 bun install/install.ts doctor
+bun install/install.ts link --dry-run git tmux
+bun install/install.ts link --dry-run --all
 ```
 
 `list` and `list configs` show the same inventory, including platform restrictions.
@@ -41,7 +43,10 @@ A configuration with several files may show multiple statuses. Use `-v` to see w
 It exits with status 1 for issues and makes no changes. Checks for installed
 symlinks and packages are still planned.
 
-Running without arguments also prints help. While the installer is being
-rebuilt, all installation commands exit with an error before making changes.
+Running without arguments prints help. For now, `link` requires `--dry-run`
+(`-n`). It previews links to create, correct links to skip and conflicts to
+preserve. Add `-v` to show both paths for every item. Choose names or `--all`,
+which excludes legacy items, other platforms and the separate Zsh setup.
+No command creates links or changes your configuration yet.
 
 Run the CLI test with `bun test install/install.test.ts`.

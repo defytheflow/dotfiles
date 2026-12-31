@@ -88,7 +88,7 @@ test("configuration sources exist and exclude the old profile and VS Code state"
   }
 });
 
-test("help, list and doctor are read-only and unsupported commands fail safely", () => {
+test("the CLI is read-only and unsupported commands fail safely", () => {
   const home = mkdtempSync(join(tmpdir(), "dots-test-"));
   const profile = join(home, ".zprofile");
   function run(...args: string[]) {
@@ -134,6 +134,17 @@ test("help, list and doctor are read-only and unsupported commands fail safely",
     assert.equal(run("doctor", "--yes").status, 1);
     run("doctor");
 
+    const all = run("link", "--all", "--dry-run");
+    assert.equal(all.status, 0);
+    assert.match(all.stdout, /home\/.inputrc/);
+    assert.match(all.stdout, /home\/.myclirc/);
+    assert.doesNotMatch(all.stdout, /shell\/|home\/.ghc|xdg_config\/i3/);
+    assert.match(run("link", "-n", "ghci", "ghci").stdout, /Create 1 · Skip 0 · Preserve 0/);
+    for (const target of ["unknown", "zsh", "constructor"]) {
+      assert.equal(run("link", "-n", target).status, 1);
+    }
+    assert.equal(run("link", "-n", "--all", "git").status, 1);
+
     for (const args of [["setup", "-y"], ["link", "--all"], ["install", "--group", "python"]]) {
       const result = run(...args);
       assert.equal(result.status, 1);
@@ -146,6 +157,14 @@ test("help, list and doctor are read-only and unsupported commands fail safely",
     }
     assert.deepEqual(readdirSync(home), [".zprofile"]);
     assert.equal(readFileSync(profile, "utf8"), "keep me");
+
+    symlinkSync(join(__dirname, "../home/.inputrc"), join(home, ".inputrc"));
+    writeFileSync(join(home, ".myclirc"), "personal");
+    const mixed = run("link", "-n", "inputrc", "mycli", "sqlite");
+    assert.equal(mixed.status, 0);
+    assert.match(mixed.stdout, /Create 1 · Skip 1 · Preserve 1/);
+    assert.equal(readFileSync(join(home, ".myclirc"), "utf8"), "personal");
+    assert.equal(existsSync(join(home, ".sqliterc")), false);
   } finally {
     rmSync(home, { recursive: true, force: true });
   }

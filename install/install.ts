@@ -1,5 +1,6 @@
 import { parseArgs } from "node:util";
 import { doctor } from "./commands/doctor";
+import { previewLinks } from "./commands/link";
 import { list } from "./commands/list";
 
 const commands = ["list", "link", "install", "shell", "setup", "doctor"];
@@ -11,21 +12,21 @@ Requires Bun. No package installation is needed to run this CLI.
 Commands:
   list [configs]                 Show configurations by category
   doctor                         Check the configuration inventory
+  link --dry-run <configs...>    Preview selected links (or use --all)
 
 Planned commands:
-  link <configs...>              Link selected configurations
   install <packages...>          Install selected tools
   shell                          Configure shell startup
   setup                          Set up the essentials
 
 Options:
   -h, --help          Show this help
-  -v, --verbose       Show paths and per-file link status with list
+  -v, --verbose       Show all source and destination paths
+  -n, --dry-run       Preview links without applying them
+      --all           Select all applicable non-legacy links
 
 Planned options:
-  -n, --dry-run       Preview changes without applying them
   -y, --yes           Skip confirmation without replacing existing files
-      --all           Select all applicable non-legacy items
       --group <name>  Select a package group`;
 
 function main(args: string[]) {
@@ -50,6 +51,11 @@ function main(args: string[]) {
   const [command, ...targets] = positionals;
   if (!command) throw new Error("Missing command.");
   if (!commands.includes(command)) throw new Error(`Unknown command: ${command}`);
+  if (command === "link") {
+    if (!values["dry-run"]) throw new Error("Link creation is not implemented yet. Use --dry-run.");
+    if (values.yes || values.group !== undefined) throw new Error("Use link --dry-run without --yes or --group.");
+    return previewLinks(targets, values.all ?? false, values.verbose ?? false);
+  }
   if (command === "doctor") {
     if (args.length !== 1) throw new Error("Usage: doctor");
     const issues = doctor();
