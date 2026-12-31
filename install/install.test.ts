@@ -45,7 +45,7 @@ test("configuration sources exist and exclude the old profile and VS Code state"
   }
 });
 
-test("the CLI shows help or exits safely without running the installer", () => {
+test("help and list are read-only and unsupported commands fail safely", () => {
   const home = mkdtempSync(join(tmpdir(), "dots-test-"));
   const profile = join(home, ".zprofile");
   function run(...args: string[]) {
@@ -67,6 +67,15 @@ test("the CLI shows help or exits safely without running the installer", () => {
       assert.equal(result.status, 0);
       assert.equal(result.stdout, help.stdout);
     }
+
+    const list = run("list");
+    assert.equal(list.status, 0);
+    assert.equal(run("list", "configs").stdout, list.stdout);
+    assert.match(list.stdout, /essential.*zsh.*optional.*ipython.*legacy.*i3 \(Linux only\)/s);
+    assert.doesNotMatch(list.stdout, /codex\/AGENTS.md/);
+    assert.match(run("list", "-v").stdout, /codex\/AGENTS.md/);
+    assert.equal(run("list", "unknown").status, 1);
+    assert.equal(run("list", "--yes").status, 1);
 
     for (const args of [["setup", "-y"], ["link", "--all"], ["install", "--group", "python"]]) {
       const result = run(...args);

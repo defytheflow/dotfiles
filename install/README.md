@@ -11,7 +11,17 @@ From the repository root, run
 ```sh
 bun --version
 bun install/install.ts --help
+bun install/install.ts list
+bun install/install.ts list configs --verbose
 ```
+
+`list` and `list configs` show the same inventory, including platform restrictions.
+Add `-v` to see the source paths. Listing makes no changes and does not check
+which files are already linked.
+
+- Essential items are intended for the default setup.
+- Optional items are intended for `--all` on supported platforms.
+- Legacy items will always require explicit selection.
 
 Running without arguments also prints help. While the installer is being
 rebuilt, all installation commands exit with an error before making changes.

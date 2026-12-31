@@ -3,6 +3,8 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import * as util from "node:util";
 import { exec as nodeExec } from "node:child_process";
+import { configs } from "./configs";
+
 const exec = util.promisify(nodeExec);
 
 const HOME = os.homedir();
@@ -22,8 +24,10 @@ const help = `Usage: bun install/install.ts <command> [targets...] [options]
 
 Requires Bun. No package installation is needed to run this CLI.
 
-Only help is available so far. The planned commands are:
-  list [configs|packages|groups]  Show available items
+Commands:
+  list [configs]                 Show configurations by category
+
+Planned commands:
   link <configs...>              Link selected configurations
   install <packages...>          Install selected tools
   shell                          Configure shell startup
@@ -32,11 +36,29 @@ Only help is available so far. The planned commands are:
 
 Options:
   -h, --help          Show this help
+  -v, --verbose       Show source paths with list
+
+Planned options:
   -n, --dry-run       Preview changes without applying them
   -y, --yes           Skip confirmation without replacing existing files
-  -v, --verbose       Show detailed output
       --all           Select all applicable non-legacy items
       --group <name>  Select a package group`;
+
+function listConfigs(verbose: boolean) {
+  const platforms = { darwin: "macOS", linux: "Linux", win32: "Windows" };
+  for (const category of ["essential", "optional", "legacy"]) {
+    console.log(category);
+    for (const [name, config] of Object.entries(configs)) {
+      if (config.category !== category) continue;
+      const label = config.platform ? ` (${platforms[config.platform]} only)` : "";
+      console.log(`  ${name}${label}`);
+      if (verbose) {
+        for (const source of config.sources) console.log(`    ${source}`);
+      }
+    }
+    console.log();
+  }
+}
 
 function main(args: string[]) {
   const { values, positionals } = util.parseArgs({
@@ -57,9 +79,18 @@ function main(args: string[]) {
     return;
   }
 
-  const [command] = positionals;
+  const [command, ...targets] = positionals;
   if (!command) throw new Error("Missing command.");
   if (!commands.includes(command)) throw new Error(`Unknown command: ${command}`);
+  if (command === "list") {
+    if (targets.length > 1 || (targets.length === 1 && targets[0] !== "configs")) {
+      throw new Error("Usage: list [configs] [--verbose]");
+    }
+    if (values.all || values.yes || values["dry-run"] || values.group !== undefined) {
+      throw new Error("Only --verbose and --help are supported with list.");
+    }
+    return listConfigs(values.verbose ?? false);
+  }
   throw new Error(`Command "${command}" is not implemented yet.`);
 }
 
