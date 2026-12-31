@@ -1,2 +1,2 @@
 vim.opt_local.spell = true
-vim.opt_local.spelllang = "en_ud"
+vim.opt_local.spelllang = "en_us"
