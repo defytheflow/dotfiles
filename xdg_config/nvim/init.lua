@@ -98,7 +98,12 @@ require("lazy").setup {
     end
   },
 
-  { "petertriho/nvim-scrollbar", opts = {} },
+  {
+    "petertriho/nvim-scrollbar",
+    opts = {
+      scrollbar = { thumb = { highlight = { bg = "#45475a" }, blend = 30 } }, -- subtly distinguish the scroll position from the background
+    },
+  },
 
   { 'danilamihailov/beacon.nvim' },
 
@@ -255,6 +260,9 @@ require("lazy").setup {
   {
     "nvimdev/dashboard-nvim",
     event = "VimEnter",
+    init = function()
+      vim.opt.shortmess:append("I") -- hide the built-in intro before dashboard renders
+    end,
     dependencies = "nvim-tree/nvim-web-devicons",
   },
 
@@ -396,7 +404,11 @@ require("lazy").setup {
   {
     "folke/trouble.nvim",
     dependencies = { "nvim-tree/nvim-web-devicons" },
-    opts = {},
+    opts = {
+      focus = true,
+      win = { size = 15 },
+      modes = { symbols = { focus = true } }, -- this mode otherwise overrides the global focus setting
+    },
   },
 
   -- Highlight, edit and navigate code
