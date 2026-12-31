@@ -6,16 +6,19 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+
 import { configs, filesIn } from "./configs";
 import { doctor } from "./commands/doctor";
 import { destinationStatus } from "./destinations";
 
 test("destination checks recognize links and preserve conflicting paths", () => {
   const root = mkdtempSync(join(tmpdir(), "dots-links-"));
+
   try {
     const source = join(root, "source");
     writeFileSync(source, "shared");
     writeFileSync(join(root, "local"), "personal");
+
     symlinkSync("source", join(root, "correct"));
     symlinkSync("local", join(root, "wrong"));
     symlinkSync("gone", join(root, "broken"));
@@ -24,9 +27,11 @@ test("destination checks recognize links and preserve conflicting paths", () => 
     assert.equal(destinationStatus(source, join(root, "new/file")), "missing");
     assert.equal(destinationStatus(source, join(root, "correct")), "linked");
     assert.equal(destinationStatus(source, join(root, "parent/source")), "linked");
+
     for (const path of ["local", "wrong", "broken", "broken/file", "local/file", "."]) {
       assert.equal(destinationStatus(source, join(root, path)), "conflict", path);
     }
+
     assert.equal(readFileSync(join(root, "local"), "utf8"), "personal");
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -35,12 +40,15 @@ test("destination checks recognize links and preserve conflicting paths", () => 
 
 test("doctor reports missing and unregistered sources and respects managed directories", () => {
   const root = mkdtempSync(join(tmpdir(), "dots-doctor-"));
+
   try {
     mkdirSync(join(root, "home"));
     writeFileSync(join(root, "home/.psqlrc"), "");
+
     mkdirSync(join(root, "xdg_config/nvim"), { recursive: true });
     writeFileSync(join(root, "xdg_config/nvim/init.lua"), "");
     mkdirSync(join(root, "xdg_config/btop"));
+
     assert.deepEqual(doctor(root, ["home/.inputrc", "xdg_config/nvim"]), [
       "Missing source: home/.inputrc",
       "Unregistered configuration: home/.psqlrc",
@@ -53,10 +61,12 @@ test("doctor reports missing and unregistered sources and respects managed direc
 
 test("filesIn lists visible files and links in order, skipping directories", () => {
   const root = mkdtempSync(join(tmpdir(), "dots-files-"));
+
   try {
     const dir = join(root, "snippets");
     mkdirSync(dir);
     mkdirSync(join(dir, "nested"));
+
     writeFileSync(join(dir, ".DS_Store"), "");
     writeFileSync(join(dir, "css.json"), "");
     symlinkSync("css.json", join(dir, "scss.json"));
@@ -79,8 +89,10 @@ test("configuration sources exist and exclude the old profile and VS Code state"
     "vscode/globalStorage",
     "vscode/workspaceStorage",
   ];
+
   for (const [name, config] of Object.entries(configs)) {
     assert.ok(config.sources.length, name);
+
     for (const source of config.sources) {
       assert.ok(existsSync(join(__dirname, "..", source)), source);
       assert.ok(!excluded.some(path => path === source || path.startsWith(source + "/")), source);
@@ -91,6 +103,7 @@ test("configuration sources exist and exclude the old profile and VS Code state"
 test("the CLI is read-only and unsupported commands fail safely", () => {
   const home = mkdtempSync(join(tmpdir(), "dots-test-"));
   const profile = join(home, ".zprofile");
+
   function run(...args: string[]) {
     return spawnSync(process.execPath, [join(__dirname, "install.ts"), ...args], {
       encoding: "utf8",
@@ -107,10 +120,12 @@ test("the CLI is read-only and unsupported commands fail safely", () => {
 
   try {
     writeFileSync(profile, "keep me");
+
     const help = run("--help");
     assert.equal(help.status, 0);
     assert.match(help.stdout, /Usage: bun install\/install.ts/);
     assert.match(help.stdout, /Requires Bun/);
+
     for (const args of [[], ["-h"], ["link", "--help"]]) {
       const result = run(...args);
       assert.equal(result.status, 0);
@@ -124,13 +139,16 @@ test("the CLI is read-only and unsupported commands fail safely", () => {
     assert.match(list.stdout, /Essential.*zsh.*Optional.*ipython.*Legacy.*i3 +\(Linux only\)/s);
     assert.ok(!list.stdout.includes("\x1b"));
     assert.doesNotMatch(list.stdout, /codex\/AGENTS.md/);
+
     const preview = run("list", "-v").stdout;
     assert.ok(preview.includes(`home/.inputrc → ${join(home, ".inputrc")}`));
     assert.ok(preview.includes(`xdg_config/tmux/tmux.conf → ${join(home, "custom-config/tmux/tmux.conf")}`));
     assert.ok(preview.includes(`codex/AGENTS.md → ${join(home, "custom-codex/AGENTS.md")}`));
     assert.match(preview, /shell\/zsh\/\.zshrc +shell command/);
+
     assert.equal(run("list", "unknown").status, 1);
     assert.equal(run("list", "--yes").status, 1);
+
     assert.equal(run("doctor", "--yes").status, 1);
     run("doctor");
 
@@ -139,10 +157,13 @@ test("the CLI is read-only and unsupported commands fail safely", () => {
     assert.match(all.stdout, /home\/.inputrc/);
     assert.match(all.stdout, /home\/.myclirc/);
     assert.doesNotMatch(all.stdout, /shell\/|home\/.ghc|xdg_config\/i3/);
+
     assert.match(run("link", "-n", "ghci", "ghci").stdout, /Create 1 · Skip 0 · Preserve 0/);
+
     for (const target of ["unknown", "zsh", "constructor"]) {
       assert.equal(run("link", "-n", target).status, 1);
     }
+
     assert.equal(run("link", "-n", "--all", "git").status, 1);
 
     for (const args of [["setup", "-y"], ["link", "--all"], ["install", "--group", "python"]]) {
@@ -150,19 +171,23 @@ test("the CLI is read-only and unsupported commands fail safely", () => {
       assert.equal(result.status, 1);
       assert.match(result.stderr, /not implemented/);
     }
+
     for (const args of [["typo"], ["--unknown"], ["install", "--group"], ["--yes"]]) {
       const result = run(...args);
       assert.equal(result.status, 1);
       assert.match(result.stderr, /--help/);
     }
+
     assert.deepEqual(readdirSync(home), [".zprofile"]);
     assert.equal(readFileSync(profile, "utf8"), "keep me");
 
     symlinkSync(join(__dirname, "../home/.inputrc"), join(home, ".inputrc"));
     writeFileSync(join(home, ".myclirc"), "personal");
+
     const mixed = run("link", "-n", "inputrc", "mycli", "sqlite");
     assert.equal(mixed.status, 0);
     assert.match(mixed.stdout, /Create 1 · Skip 1 · Preserve 1/);
+
     assert.equal(readFileSync(join(home, ".myclirc"), "utf8"), "personal");
     assert.equal(existsSync(join(home, ".sqliterc")), false);
   } finally {

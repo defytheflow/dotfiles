@@ -4,5 +4,6 @@ export function style(name: keyof typeof styles, text: string) {
   if (!process.stdout.isTTY || process.env.NO_COLOR || process.env.TERM === "dumb") {
     return text;
   }
+
   return `\x1b[${styles[name]}m${text}\x1b[0m`;
 }

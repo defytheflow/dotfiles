@@ -1,5 +1,6 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+
 import { configs } from "../configs";
 
 export function doctor(
@@ -19,11 +20,14 @@ export function doctor(
       if (entry.name === ".DS_Store") {
         continue;
       }
+
       const path = `${directory}/${entry.name}`;
+
       // A registered directory already covers everything inside it.
       if (sources.includes(path)) {
         continue;
       }
+
       if (entry.isDirectory() && sources.some(source => source.startsWith(path + "/"))) {
         checkDirectory(path);
       } else {
@@ -37,5 +41,6 @@ export function doctor(
       checkDirectory(directory);
     }
   }
+
   return issues;
 }
