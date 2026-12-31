@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { configs } from "../configs";
 import { destinationFor, destinationStatus } from "../destinations";
-import { style } from "../style";
+import { style } from "../utils/style";
 
 export function previewLinks(names: string[], all: boolean, verbose: boolean) {
   if (all && names.length) throw new Error("Choose named configurations or --all.");

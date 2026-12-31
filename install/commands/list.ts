@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { configs } from "../configs";
 import { destinationFor, destinationStatus } from "../destinations";
-import { style } from "../style";
+import { style } from "../utils/style";
 
 function formatStatus(status: string) {
   switch (status) {
