@@ -1,9 +1,26 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { configs } from "./configs";
+
+test("configuration sources exist and exclude the old profile and VS Code state", () => {
+  const excluded = [
+    "shell/zsh/.zprofile",
+    "vscode/History",
+    "vscode/globalStorage",
+    "vscode/workspaceStorage",
+  ];
+  for (const [name, config] of Object.entries(configs)) {
+    assert.ok(config.sources.length, name);
+    for (const source of config.sources) {
+      assert.ok(existsSync(join(__dirname, "..", source)), source);
+      assert.ok(!excluded.some(path => path === source || path.startsWith(source + "/")), source);
+    }
+  }
+});
 
 test("the CLI shows help or exits safely without running the installer", () => {
   const home = mkdtempSync(join(tmpdir(), "dots-test-"));
