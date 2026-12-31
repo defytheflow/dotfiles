@@ -120,14 +120,15 @@ test("help, list and doctor are read-only and unsupported commands fail safely",
     const list = run("list");
     assert.equal(list.status, 0);
     assert.equal(run("list", "configs").stdout, list.stdout);
-    assert.match(list.stdout, /git +\[missing\]/);
-    assert.match(list.stdout, /essential.*zsh.*optional.*ipython.*legacy.*i3 \(Linux only\)/s);
+    assert.match(list.stdout, /git +○ missing/);
+    assert.match(list.stdout, /Essential.*zsh.*Optional.*ipython.*Legacy.*i3 +\(Linux only\)/s);
+    assert.ok(!list.stdout.includes("\x1b"));
     assert.doesNotMatch(list.stdout, /codex\/AGENTS.md/);
     const preview = run("list", "-v").stdout;
     assert.ok(preview.includes(`home/.inputrc → ${join(home, ".inputrc")}`));
     assert.ok(preview.includes(`xdg_config/tmux/tmux.conf → ${join(home, "custom-config/tmux/tmux.conf")}`));
     assert.ok(preview.includes(`codex/AGENTS.md → ${join(home, "custom-codex/AGENTS.md")}`));
-    assert.ok(preview.includes("shell/zsh/.zshrc → shell command"));
+    assert.match(preview, /shell\/zsh\/\.zshrc +shell command/);
     assert.equal(run("list", "unknown").status, 1);
     assert.equal(run("list", "--yes").status, 1);
     assert.equal(run("doctor", "--yes").status, 1);

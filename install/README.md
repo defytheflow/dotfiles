@@ -23,9 +23,12 @@ Zsh uses the planned `shell` command. Listing is read-only.
 
 | Status | Meaning |
 |---|---|
-| linked | The destination resolves to the source, directly or through a linked directory. |
-| missing | There is no entry at the destination. |
-| conflict | A different file, directory, wrong link or broken link occupies or blocks the path. |
+| ✓ linked | The destination resolves to the source, directly or through a linked directory. |
+| ○ missing | There is no entry at the destination. |
+| ! conflict | A different file, directory, wrong link or broken link occupies or blocks the path. |
+
+Interactive terminals show linked in green, missing in yellow and conflicts in red.
+Use `NO_COLOR=1` to disable color. Piped or redirected output keeps the symbols without color.
 
 A configuration with several files may show multiple statuses. Use `-v` to see which files need attention.
 
