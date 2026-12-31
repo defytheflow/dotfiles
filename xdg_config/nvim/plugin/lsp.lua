@@ -25,6 +25,28 @@ vim.keymap.set("n", "]E", function()
   vim.diagnostic.jump { count = 1, float = true, severity = vim.diagnostic.severity.ERROR }
 end, { desc = "Go to next [E]rror" })
 
+local function format_buffer()
+  -- gopls organizes imports through a separate code action; apply its edits before formatting.
+  if vim.bo.filetype == "go" then
+    for _, client in ipairs(vim.lsp.get_clients { bufnr = 0, name = "gopls" }) do
+      local params = vim.lsp.util.make_range_params(0, client.offset_encoding)
+      params.context = { diagnostics = {}, only = { "source.organizeImports" } }
+      local response, err = client:request_sync("textDocument/codeAction", params, 3000, 0)
+      if not response or response.err then
+        vim.notify("Could not organize Go imports: " .. vim.inspect(err or (response and response.err)),
+          vim.log.levels.WARN)
+        return
+      end
+      for _, action in ipairs(response.result or {}) do
+        if action.edit then
+          vim.lsp.util.apply_workspace_edit(action.edit, client.offset_encoding)
+        end
+      end
+    end
+  end
+  vim.lsp.buf.format()
+end
+
 local on_attach = function(client, bufnr)
   local map = function(mode)
     return function(keys, func, desc)
@@ -150,9 +172,20 @@ local on_attach = function(client, bufnr)
     vim.lsp.buf.format()
   end, { desc = "Format current buffer with LSP" })
 
-  nmap("<leader>f", vim.lsp.buf.format, "Format")
+  nmap("<leader>f", format_buffer, "Format")
   xmap("<leader>f", vim.lsp.buf.format, "Format")
 end
+
+-- Formats code on save
+vim.api.nvim_create_autocmd("BufWritePre", {
+  group = vim.api.nvim_create_augroup("vimrc_go_format", { clear = true }),
+  pattern = "*.go",
+  callback = function(event)
+    if #vim.lsp.get_clients { bufnr = event.buf, name = "gopls" } > 0 then
+      vim.lsp.buf.format { bufnr = event.buf, name = "gopls", async = false }
+    end
+  end,
+})
 
 local servers = {
   clangd = {},
@@ -192,7 +225,16 @@ local servers = {
   eslint = {},
   -- stylelint_lsp = { filetypes = { "css", "less", "scss", "vue" } },
   -- cssmodules_ls = {},
-  gopls = {},
+  -- Show inferred types and parameter names to make Go code easier to follow.
+  gopls = {
+    gopls = {
+      hints = {
+        assignVariableTypes = true,
+        parameterNames = true,
+        rangeVariableTypes = true,
+      },
+    },
+  },
   emmet_language_server = {},
   html = { filetypes = { "html", "twig", "hbs" } },
   cssls = {},
@@ -222,6 +264,16 @@ for server_name, settings in pairs(servers) do
     filetypes = settings.filetypes,
   })
 end
+
+-- gopls reports canceled inlay hints as errors, which can interrupt a Go save.
+vim.lsp.config("gopls", {
+  handlers = {
+    ["textDocument/inlayHint"] = function(err, ...)
+      if err and err.code == 0 and err.message == "getting file for InlayHint: context canceled" then return end
+      return vim.lsp.handlers["textDocument/inlayHint"](err, ...)
+    end,
+  },
+})
 
 vim.lsp.config("jsonls", {
   capabilities = require('cmp_nvim_lsp').default_capabilities(),
@@ -368,7 +420,7 @@ null_ls.setup {
       vim.lsp.buf.format()
     end, { desc = desc })
 
-    vim.keymap.set("n", "<leader>f", vim.lsp.buf.format, { buffer = bufnr, desc = desc })
+    vim.keymap.set("n", "<leader>f", format_buffer, { buffer = bufnr, desc = desc })
     vim.keymap.set("x", "<leader>f", vim.lsp.buf.format, { buffer = bufnr, desc = desc })
   end
 }
