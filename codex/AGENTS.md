@@ -5,5 +5,4 @@
 
 ## JavaScript and TypeScript
 
-- Write one statement per line.
 - Always use curly braces for conditional statements and loops, with the body on separate lines, even for a single statement.
