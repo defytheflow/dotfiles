@@ -18,8 +18,12 @@ if (process.platform === "darwin") {
 }
 
 export function destinationFor(source: string) {
-  if (source === ".profile") return join(home, ".profile");
-  if (source === "shell/bash/.bashrc") return join(home, ".bashrc");
+  if (source === ".profile") {
+    return join(home, ".profile");
+  }
+  if (source === "shell/bash/.bashrc") {
+    return join(home, ".bashrc");
+  }
 
   const [directory, ...parts] = source.split("/");
   const root = roots[directory];
@@ -41,7 +45,9 @@ export function destinationStatus(source: string, target: string) {
     return realpathSync(target) === realpathSync(source) ? "linked" : "conflict";
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
-    if (code === "ENOENT" || code === "ENOTDIR" || code === "ELOOP") return "conflict";
+    if (code === "ENOENT" || code === "ENOTDIR" || code === "ELOOP") {
+      return "conflict";
+    }
     throw error;
   }
 }

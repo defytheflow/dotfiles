@@ -5,10 +5,14 @@ import { style } from "../utils/style";
 
 function formatStatus(status: string) {
   switch (status) {
-    case "linked": return style("green", "✓ linked");
-    case "missing": return style("yellow", "○ missing");
-    case "conflict": return style("red", "! conflict");
-    default: return style("dim", status);
+    case "linked":
+      return style("green", "✓ linked");
+    case "missing":
+      return style("yellow", "○ missing");
+    case "conflict":
+      return style("red", "! conflict");
+    default:
+      return style("dim", status);
   }
 }
 
@@ -18,12 +22,18 @@ export function list(verbose: boolean) {
   for (const category of ["essential", "optional", "legacy"]) {
     console.log(style("bold", category[0].toUpperCase() + category.slice(1)));
     for (const [name, config] of Object.entries(configs)) {
-      if (config.category !== category) continue;
+      if (config.category !== category) {
+        continue;
+      }
       const prefix = `  ${name.padEnd(width)}  `;
       const label = config.platform ? style("dim", `(${platforms[config.platform]} only)`) : "";
       if (config.platform && config.platform !== process.platform) {
         console.log(prefix + label);
-        if (verbose) for (const source of config.sources) console.log(style("dim", `    ${source}`));
+        if (verbose) {
+          for (const source of config.sources) {
+            console.log(style("dim", `    ${source}`));
+          }
+        }
         continue;
       }
 

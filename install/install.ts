@@ -49,20 +49,32 @@ function main(args: string[]) {
   }
 
   const [command, ...targets] = positionals;
-  if (!command) throw new Error("Missing command.");
-  if (!commands.includes(command)) throw new Error(`Unknown command: ${command}`);
+  if (!command) {
+    throw new Error("Missing command.");
+  }
+  if (!commands.includes(command)) {
+    throw new Error(`Unknown command: ${command}`);
+  }
   if (command === "link") {
-    if (!values["dry-run"]) throw new Error("Link creation is not implemented yet. Use --dry-run.");
-    if (values.yes || values.group !== undefined) throw new Error("Use link --dry-run without --yes or --group.");
+    if (!values["dry-run"]) {
+      throw new Error("Link creation is not implemented yet. Use --dry-run.");
+    }
+    if (values.yes || values.group !== undefined) {
+      throw new Error("Use link --dry-run without --yes or --group.");
+    }
     return previewLinks(targets, values.all ?? false, values.verbose ?? false);
   }
   if (command === "doctor") {
-    if (args.length !== 1) throw new Error("Usage: doctor");
+    if (args.length !== 1) {
+      throw new Error("Usage: doctor");
+    }
     const issues = doctor();
     if (issues.length === 0) {
       console.log("Configuration inventory looks good.");
     } else {
-      for (const issue of issues) console.error(issue);
+      for (const issue of issues) {
+        console.error(issue);
+      }
       process.exitCode = 1;
     }
     return;

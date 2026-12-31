@@ -9,15 +9,21 @@ export function doctor(
   const issues: string[] = [];
 
   for (const source of sources) {
-    if (!existsSync(join(root, source))) issues.push(`Missing source: ${source}`);
+    if (!existsSync(join(root, source))) {
+      issues.push(`Missing source: ${source}`);
+    }
   }
 
   function checkDirectory(directory: string) {
     for (const entry of readdirSync(join(root, directory), { withFileTypes: true })) {
-      if (entry.name === ".DS_Store") continue;
+      if (entry.name === ".DS_Store") {
+        continue;
+      }
       const path = `${directory}/${entry.name}`;
       // A registered directory already covers everything inside it.
-      if (sources.includes(path)) continue;
+      if (sources.includes(path)) {
+        continue;
+      }
       if (entry.isDirectory() && sources.some(source => source.startsWith(path + "/"))) {
         checkDirectory(path);
       } else {
@@ -27,7 +33,9 @@ export function doctor(
   }
 
   for (const directory of ["home", "xdg_config"]) {
-    if (existsSync(join(root, directory))) checkDirectory(directory);
+    if (existsSync(join(root, directory))) {
+      checkDirectory(directory);
+    }
   }
   return issues;
 }
