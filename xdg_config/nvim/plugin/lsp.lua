@@ -1,5 +1,6 @@
 vim.diagnostic.config {
   severity_sort = true,
+  virtual_text = true,
   float = {
     border = "rounded",
     source = "always",
@@ -48,6 +49,10 @@ local function format_buffer()
 end
 
 local on_attach = function(client, bufnr)
+  if client:supports_method("textDocument/inlayHint") then
+    vim.lsp.inlay_hint.enable(true, { bufnr = bufnr })
+  end
+
   local map = function(mode)
     return function(keys, func, desc)
       if desc then
@@ -59,6 +64,53 @@ local on_attach = function(client, bufnr)
 
   local nmap = map("n")
   local xmap = map("x")
+
+  -- DISPLAY TOGGLES
+
+  if client:supports_method("textDocument/documentHighlight") then
+    local function set_reference_highlights(enabled)
+      local group = vim.api.nvim_create_augroup("lsp_reference_highlights_" .. bufnr, { clear = true })
+      vim.b[bufnr].reference_highlights = enabled
+      if enabled then
+        vim.api.nvim_create_autocmd("CursorHold", {
+          group = group,
+          buffer = bufnr,
+          callback = vim.lsp.buf.document_highlight,
+        })
+        vim.api.nvim_create_autocmd({ "CursorMoved", "InsertEnter", "BufLeave" }, {
+          group = group,
+          buffer = bufnr,
+          callback = vim.lsp.buf.clear_references,
+        })
+      end
+    end
+
+    if vim.b[bufnr].reference_highlights == nil then
+      set_reference_highlights(true)
+    end
+
+    nmap("<leader>lH", function()
+      local enabled = not vim.b[bufnr].reference_highlights
+      set_reference_highlights(enabled)
+      vim.lsp.buf.clear_references()
+      if enabled then vim.lsp.buf.document_highlight() end
+      vim.notify("Reference highlights: " .. (enabled and "enabled" or "disabled"))
+    end, "Toggle [L]SP reference [H]ighlights")
+  end
+
+  nmap("<leader>li", function()
+    local enabled = not vim.diagnostic.config().virtual_text
+    vim.diagnostic.config { virtual_text = enabled }
+    vim.notify("Inline diagnostics: " .. (enabled and "enabled" or "disabled"))
+  end, "Toggle [L]SP [I]nline diagnostics")
+
+  if client:supports_method("textDocument/inlayHint") then
+    nmap("<leader>lh", function()
+      local enabled = not vim.lsp.inlay_hint.is_enabled { bufnr = bufnr }
+      vim.lsp.inlay_hint.enable(enabled, { bufnr = bufnr })
+      vim.notify("Inlay hints: " .. (enabled and "enabled" or "disabled"))
+    end, "Toggle [L]SP inlay [H]ints")
+  end
 
   -- SERVER MANAGEMENT
 
