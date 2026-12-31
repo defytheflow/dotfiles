@@ -13,6 +13,7 @@ bun --version
 bun install/install.ts --help
 bun install/install.ts list
 bun install/install.ts list configs --verbose
+bun install/install.ts doctor
 ```
 
 `list` and `list configs` show the same inventory, including platform restrictions.
@@ -22,6 +23,11 @@ which files are already linked.
 - Essential items are intended for the default setup.
 - Optional items are intended for `--all` on supported platforms.
 - Legacy items will always require explicit selection.
+
+`doctor` reports missing sources and unregistered entries under the repository's
+`home/` and `xdg_config/`. Registered directories cover their entire contents.
+It exits with status 1 for issues and makes no changes. Checks for installed
+symlinks and packages are still planned.
 
 Running without arguments also prints help. While the installer is being
 rebuilt, all installation commands exit with an error before making changes.

@@ -4,6 +4,7 @@ import * as path from "node:path";
 import * as util from "node:util";
 import { exec as nodeExec } from "node:child_process";
 import { configs } from "./configs";
+import { checkInventory } from "./doctor";
 
 const exec = util.promisify(nodeExec);
 
@@ -26,13 +27,13 @@ Requires Bun. No package installation is needed to run this CLI.
 
 Commands:
   list [configs]                 Show configurations by category
+  doctor                         Check the configuration inventory
 
 Planned commands:
   link <configs...>              Link selected configurations
   install <packages...>          Install selected tools
   shell                          Configure shell startup
   setup                          Set up the essentials
-  doctor                         Check the environment
 
 Options:
   -h, --help          Show this help
@@ -82,6 +83,18 @@ function main(args: string[]) {
   const [command, ...targets] = positionals;
   if (!command) throw new Error("Missing command.");
   if (!commands.includes(command)) throw new Error(`Unknown command: ${command}`);
+  if (command === "doctor") {
+    if (args.length !== 1) throw new Error("Usage: doctor");
+    const sources = Object.values(configs).flatMap(config => config.sources);
+    const issues = checkInventory(DOTFILES_HOME, sources);
+    if (issues.length === 0) {
+      console.log("Configuration inventory looks good.");
+    } else {
+      for (const issue of issues) console.error(issue);
+      process.exitCode = 1;
+    }
+    return;
+  }
   if (command === "list") {
     if (targets.length > 1 || (targets.length === 1 && targets[0] !== "configs")) {
       throw new Error("Usage: list [configs] [--verbose]");

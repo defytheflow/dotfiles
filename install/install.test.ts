@@ -7,6 +7,25 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { configs, filesIn } from "./configs";
+import { checkInventory } from "./doctor";
+
+test("doctor reports missing and unregistered sources and respects managed directories", () => {
+  const root = mkdtempSync(join(tmpdir(), "dots-doctor-"));
+  try {
+    mkdirSync(join(root, "home"));
+    writeFileSync(join(root, "home/.psqlrc"), "");
+    mkdirSync(join(root, "xdg_config/nvim"), { recursive: true });
+    writeFileSync(join(root, "xdg_config/nvim/init.lua"), "");
+    mkdirSync(join(root, "xdg_config/btop"));
+    assert.deepEqual(checkInventory(root, ["home/.inputrc", "xdg_config/nvim"]), [
+      "Missing source: home/.inputrc",
+      "Unregistered configuration: home/.psqlrc",
+      "Unregistered configuration: xdg_config/btop",
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 
 test("filesIn lists visible files and links in order, skipping directories", () => {
   const root = mkdtempSync(join(tmpdir(), "dots-files-"));
@@ -45,7 +64,7 @@ test("configuration sources exist and exclude the old profile and VS Code state"
   }
 });
 
-test("help and list are read-only and unsupported commands fail safely", () => {
+test("help, list and doctor are read-only and unsupported commands fail safely", () => {
   const home = mkdtempSync(join(tmpdir(), "dots-test-"));
   const profile = join(home, ".zprofile");
   function run(...args: string[]) {
@@ -76,6 +95,8 @@ test("help and list are read-only and unsupported commands fail safely", () => {
     assert.match(run("list", "-v").stdout, /codex\/AGENTS.md/);
     assert.equal(run("list", "unknown").status, 1);
     assert.equal(run("list", "--yes").status, 1);
+    assert.equal(run("doctor", "--yes").status, 1);
+    run("doctor");
 
     for (const args of [["setup", "-y"], ["link", "--all"], ["install", "--group", "python"]]) {
       const result = run(...args);
