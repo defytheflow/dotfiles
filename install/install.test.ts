@@ -8,6 +8,30 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { configs, filesIn } from "./configs";
 import { doctor } from "./commands/doctor";
+import { destinationStatus } from "./destinations";
+
+test("destination checks recognize links and preserve conflicting paths", () => {
+  const root = mkdtempSync(join(tmpdir(), "dots-links-"));
+  try {
+    const source = join(root, "source");
+    writeFileSync(source, "shared");
+    writeFileSync(join(root, "local"), "personal");
+    symlinkSync("source", join(root, "correct"));
+    symlinkSync("local", join(root, "wrong"));
+    symlinkSync("gone", join(root, "broken"));
+    symlinkSync(".", join(root, "parent"));
+
+    assert.equal(destinationStatus(source, join(root, "new/file")), "missing");
+    assert.equal(destinationStatus(source, join(root, "correct")), "linked");
+    assert.equal(destinationStatus(source, join(root, "parent/source")), "linked");
+    for (const path of ["local", "wrong", "broken", "broken/file", "local/file", "."]) {
+      assert.equal(destinationStatus(source, join(root, path)), "conflict", path);
+    }
+    assert.equal(readFileSync(join(root, "local"), "utf8"), "personal");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 
 test("doctor reports missing and unregistered sources and respects managed directories", () => {
   const root = mkdtempSync(join(tmpdir(), "dots-doctor-"));
@@ -96,6 +120,7 @@ test("help, list and doctor are read-only and unsupported commands fail safely",
     const list = run("list");
     assert.equal(list.status, 0);
     assert.equal(run("list", "configs").stdout, list.stdout);
+    assert.match(list.stdout, /git +\[missing\]/);
     assert.match(list.stdout, /essential.*zsh.*optional.*ipython.*legacy.*i3 \(Linux only\)/s);
     assert.doesNotMatch(list.stdout, /codex\/AGENTS.md/);
     const preview = run("list", "-v").stdout;

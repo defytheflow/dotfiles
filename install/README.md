@@ -19,8 +19,15 @@ bun install/install.ts doctor
 `list` and `list configs` show the same inventory, including platform restrictions.
 Add `-v` to preview destination paths on this platform. The preview respects
 `XDG_CONFIG_HOME` and `CODEX_HOME`. It shows only the source for other platforms.
-Zsh uses the planned `shell` command. Listing makes no changes and does not
-check which files are already linked.
+Zsh uses the planned `shell` command. Listing is read-only.
+
+| Status | Meaning |
+|---|---|
+| linked | The destination resolves to the source, directly or through a linked directory. |
+| missing | There is no entry at the destination. |
+| conflict | A different file, directory, wrong link or broken link occupies or blocks the path. |
+
+A configuration with several files may show multiple statuses. Use `-v` to see which files need attention.
 
 - Essential items are intended for the default setup.
 - Optional items are intended for `--all` on supported platforms.
