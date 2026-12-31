@@ -16,9 +16,63 @@ const BREW_PACKAGES = ["bat", "composer", "fastfetch", "fd", "fzf", "git-delta",
 const NPM_PACKAGES = ["@antfu/ni", "npkill", "pnpm", "prettier", "sql-formatter"];
 const PIP_PACKAGES = ["black", "flake8", "isort"];
 
-main();
+const commands = ["list", "link", "install", "shell", "setup", "doctor"];
 
-async function main() {
+const help = `Usage: bun install/install.ts <command> [targets...] [options]
+
+Requires Bun. No package installation is needed to run this CLI.
+
+Only help is available so far. The planned commands are:
+  list [configs|packages|groups]  Show available items
+  link <configs...>              Link selected configurations
+  install <packages...>          Install selected tools
+  shell                          Configure shell startup
+  setup                          Set up the essentials
+  doctor                         Check the environment
+
+Options:
+  -h, --help          Show this help
+  -n, --dry-run       Preview changes without applying them
+  -y, --yes           Skip confirmation without replacing existing files
+  -v, --verbose       Show detailed output
+      --all           Select all applicable non-legacy items
+      --group <name>  Select a package group`;
+
+function main(args: string[]) {
+  const { values, positionals } = util.parseArgs({
+    args,
+    allowPositionals: true,
+    options: {
+      help: { type: "boolean", short: "h" },
+      "dry-run": { type: "boolean", short: "n" },
+      yes: { type: "boolean", short: "y" },
+      verbose: { type: "boolean", short: "v" },
+      all: { type: "boolean" },
+      group: { type: "string" },
+    },
+  });
+
+  if (args.length === 0 || values.help) {
+    console.log(help);
+    return;
+  }
+
+  const [command] = positionals;
+  if (!command) throw new Error("Missing command.");
+  if (!commands.includes(command)) throw new Error(`Unknown command: ${command}`);
+  throw new Error(`Command "${command}" is not implemented yet.`);
+}
+
+try {
+  main(process.argv.slice(2));
+} catch (error) {
+  console.error(error instanceof Error ? error.message : error);
+  console.error("Run bun install/install.ts --help for usage.");
+  process.exitCode = 1;
+}
+
+// Kept for reference while we migrate each step. Never run this as a fallback.
+async function legacyInstall() {
   await createSymlinks();
   await generateShellProfile();
   await installPackages("brew", BREW_PACKAGES, brewInstall);
