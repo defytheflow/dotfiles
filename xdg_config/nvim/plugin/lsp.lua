@@ -48,6 +48,29 @@ local function format_buffer()
   vim.lsp.buf.format()
 end
 
+-- Jump to the implementation in TypeScript/JavaScript, with normal LSP definitions as a fallback.
+-- This makes gd open React component code instead of an import or React's FC declaration.
+local function goto_definition()
+  local client = vim.lsp.get_clients { bufnr = 0, name = "ts_ls" }[1]
+  if not client then
+    vim.lsp.buf.definition()
+    return
+  end
+
+  -- TypeScript's source lookup follows React component imports instead of stopping at FC types.
+  local params = vim.lsp.util.make_position_params(0, client.offset_encoding)
+  client:exec_cmd({
+    command = "_typescript.goToSourceDefinition",
+    arguments = { params.textDocument.uri, params.position },
+  }, { bufnr = vim.api.nvim_get_current_buf() }, function(err, locations)
+    if not err and locations and #locations == 1 then
+      vim.lsp.util.show_document(locations[1], client.offset_encoding, { focus = true })
+    else
+      vim.lsp.buf.definition()
+    end
+  end)
+end
+
 local on_attach = function(client, bufnr)
   if client:supports_method("textDocument/inlayHint") then
     vim.lsp.inlay_hint.enable(true, { bufnr = bufnr })
@@ -144,6 +167,10 @@ local on_attach = function(client, bufnr)
     vim.cmd.Lspsaga("finder")
   end, "[P]eek [R]eferences")
 
+  nmap("<leader>pi", function()
+    vim.cmd.Lspsaga("incoming_calls")
+  end, "[P]eek [I]ncoming calls")
+
   -- CODE ACTIONS
 
   nmap("<leader>ca", function()
@@ -154,15 +181,16 @@ local on_attach = function(client, bufnr)
     vim.cmd.Lspsaga("code_action") -- vim.lsp.buf.code_action
   end, "[C]ode [A]ction")
 
-  nmap("<leader>k", function()
-    vim.cmd.Lspsaga("peek_definition")
-  end, "Peek Definition")
+  -- DEFINITIONS
 
-  nmap("gd", vim.lsp.buf.definition, "[G]oto [D]efinition")
+  nmap("gd", goto_definition, "[G]oto [D]efinition")
+
   nmap("gD", function()
     vim.cmd.vsplit()
-    vim.lsp.buf.definition()
+    goto_definition()
   end, "[G]oto [D]efinition in vertical split")
+
+  nmap("gt", vim.lsp.buf.type_definition, "[G]oto [T]ype [D]efinition")
 
   -- REFERENCES
 
@@ -178,11 +206,23 @@ local on_attach = function(client, bufnr)
     }
   end, "[G]oto [R]eferences")
 
+  nmap("gR", function()
+    require("trouble").open("lsp_references")
+  end, "[G]oto [R]eferences")
+
   -- IMPLEMENTATIONS
 
   nmap("gI", require("telescope.builtin").lsp_implementations, "[G]oto [I]mplementation")
 
-  nmap("<leader>D", vim.lsp.buf.type_definition, "Type [D]efinition")
+  -- CALL LISTS
+
+  nmap("<leader>ci", function()
+    require("trouble").open("lsp_incoming_calls")
+  end, "[C]alls [I]ncoming")
+
+  nmap("<leader>co", function()
+    require("trouble").open("lsp_outgoing_calls")
+  end, "[C]alls [O]utgoing")
 
   -- SYMBOLS
 
