@@ -135,6 +135,10 @@ local on_attach = function(client, bufnr)
     end, "Toggle [L]SP inlay [H]ints")
   end
 
+  nmap("<leader>lb", function()
+    vim.cmd.Lspsaga("winbar_toggle")
+  end, "Toggle [B]readcrumbs")
+
   -- SERVER MANAGEMENT
 
   nmap("<leader>lr", function()
@@ -472,18 +476,23 @@ cmp.setup {
 }
 
 require("lspsaga").setup {
+  ui = {
+    foldericon = false,
+  },
   symbol_in_winbar = {
-    enable = false,
+    enable = true,
+    show_file = true,
+    folder_level = 5,
   },
   lightbulb = {
     virtual_text = false,
   },
   outline = {
-    -- auto_preview = false,
+    auto_preview = false, -- don't display symbol preview in the outline window
   },
   definition = {
-    width = 1.0,
-  }
+    width = 1,
+  },
 }
 
 local null_ls = require("null-ls")
