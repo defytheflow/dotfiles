@@ -3,6 +3,11 @@
 - Prefer linear history and avoid merge commits.
 - Prefer fast-forward merges when possible. Otherwise, prefer rebase and merge.
 
+## Code style
+
+- Use blank lines to separate logical groups of statements.
+  Keep closely related statements together.
+
 ## JavaScript and TypeScript
 
 - Always use curly braces for conditional statements and loops, with the body on separate lines, even for a single statement.
