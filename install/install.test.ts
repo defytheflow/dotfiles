@@ -8,22 +8,22 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { configs, filesIn } from "./configs";
 
-test("discovery picks up new files and skips local state and outside links", () => {
+test("filesIn lists visible files and links in order, skipping directories", () => {
   const root = mkdtempSync(join(tmpdir(), "dots-files-"));
   try {
-    mkdirSync(join(root, "codex"));
-    for (const name of ["AGENTS.md", "auth.json", ".DS_Store", "config.local.toml", ".hidden.md"]) {
-      writeFileSync(join(root, "codex", name), "");
-    }
-    symlinkSync("../outside.md", join(root, "codex/link.md"));
-    const discover = () => filesIn("codex", [".md", ".toml"], root);
-    assert.deepEqual(discover(), ["codex/AGENTS.md"]);
-    writeFileSync(join(root, "codex/new.md"), "");
-    assert.deepEqual(discover(), ["codex/AGENTS.md", "codex/new.md"]);
-    mkdirSync(join(root, "snippets"));
-    writeFileSync(join(root, "snippets/css.json"), "");
-    symlinkSync("css.json", join(root, "snippets/scss.json"));
-    assert.deepEqual(filesIn("snippets", [".json"], root), ["snippets/css.json", "snippets/scss.json"]);
+    const dir = join(root, "snippets");
+    mkdirSync(dir);
+    mkdirSync(join(dir, "nested"));
+    writeFileSync(join(dir, ".DS_Store"), "");
+    writeFileSync(join(dir, "css.json"), "");
+    symlinkSync("css.json", join(dir, "scss.json"));
+    writeFileSync(join(dir, "example.txt"), "");
+
+    assert.deepEqual(filesIn("snippets", root), [
+      "snippets/css.json",
+      "snippets/example.txt",
+      "snippets/scss.json",
+    ]);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

@@ -1,4 +1,4 @@
-import { readdirSync, readlinkSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
 type Config = {
@@ -7,22 +7,12 @@ type Config = {
   platform?: "darwin" | "linux" | "win32";
 };
 
-// Discover individual files only in directories shared with local settings.
-export function filesIn(directory: string, extensions: string[], root = join(__dirname, "..")) {
-  const entries = readdirSync(join(root, directory), { withFileTypes: true });
-  const files = entries.filter(({ name }) =>
-    !name.startsWith(".") &&
-    !/(^|\.)(local|private|credentials|secrets)\./i.test(name) &&
-    extensions.some(ext => name.endsWith(ext))
-  );
-
-  return files.filter(entry => {
-    if (entry.isFile()) return true;
-    if (!entry.isSymbolicLink()) return false;
-    // Keep sibling links like scss.json -> css.json within the same selection.
-    const target = readlinkSync(join(root, directory, entry.name));
-    return files.some(file => file.isFile() && file.name === target);
-  }).map(entry => `${directory}/${entry.name}`).sort();
+// Keep private files outside these directories. All visible files and links are included.
+export function filesIn(directory: string, root = join(__dirname, "..")) {
+  return readdirSync(join(root, directory), { withFileTypes: true })
+    .filter(entry => !entry.name.startsWith(".") && !entry.isDirectory())
+    .map(entry => `${directory}/${entry.name}`)
+    .sort();
 }
 
 // Paths are relative to the repository root. Each name is one selectable item.
@@ -42,10 +32,10 @@ export const configs: Record<string, Config> = {
     sources: [
       "vscode/settings.json",
       "vscode/keybindings.json",
-      ...filesIn("vscode/snippets", [".json", ".code-snippets"]),
+      ...filesIn("vscode/snippets"),
     ],
   },
-  codex: { category: "essential", sources: filesIn("codex", [".md", ".toml"]) },
+  codex: { category: "essential", sources: filesIn("codex") },
 
   // Optional items are included in --all on supported platforms.
   ipython: {
