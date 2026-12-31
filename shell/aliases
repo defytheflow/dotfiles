@@ -60,13 +60,11 @@ alias ll="ls -lha --color"
 # alias la='ls -a'
 # alias ll='ls -l'
 
-# exa.
-if command -v exa >/dev/null; then
-  # don't use --icons, because exa's folder icons are too close to the folder name,
-  alias tree='exa -T --git-ignore -I ".git|__pycache__|node_modules"'
-  alias t='tree'
-  alias ta='tree -a'
-  alias ls='exa --git --header -F'
+# eza.
+if command -v eza >/dev/null; then
+  alias ls='eza --icons=auto --classify=auto'
+  alias ll='eza -la --git --header --icons=auto --classify=auto'
+  alias t='eza -T --icons=auto --git-ignore -I ".git|__pycache__|node_modules"'
 fi
 
 # files.
