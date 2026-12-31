@@ -1,10 +1,33 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { configs } from "./configs";
+import { configs, filesIn } from "./configs";
+
+test("discovery picks up new files and skips local state and outside links", () => {
+  const root = mkdtempSync(join(tmpdir(), "dots-files-"));
+  try {
+    mkdirSync(join(root, "codex"));
+    for (const name of ["AGENTS.md", "auth.json", ".DS_Store", "config.local.toml", ".hidden.md"]) {
+      writeFileSync(join(root, "codex", name), "");
+    }
+    symlinkSync("../outside.md", join(root, "codex/link.md"));
+    const discover = () => filesIn("codex", [".md", ".toml"], root);
+    assert.deepEqual(discover(), ["codex/AGENTS.md"]);
+    writeFileSync(join(root, "codex/new.md"), "");
+    assert.deepEqual(discover(), ["codex/AGENTS.md", "codex/new.md"]);
+    mkdirSync(join(root, "snippets"));
+    writeFileSync(join(root, "snippets/css.json"), "");
+    symlinkSync("css.json", join(root, "snippets/scss.json"));
+    assert.deepEqual(filesIn("snippets", [".json"], root), ["snippets/css.json", "snippets/scss.json"]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 
 test("configuration sources exist and exclude the old profile and VS Code state", () => {
   const excluded = [
