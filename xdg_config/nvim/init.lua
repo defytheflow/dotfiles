@@ -49,6 +49,16 @@ require("lazy").setup {
 
   { "marilari88/twoslash-queries.nvim" },
 
+  -- Preview replacements across files before applying them.
+  {
+    "MagicDuck/grug-far.nvim",
+    cmd = { "GrugFar", "GrugFarWithin" },
+    keys = {
+      { "<leader>sR", ":GrugFar<CR>", mode = { "n", "x" }, desc = "[S]earch and [R]eplace" },
+    },
+    opts = {},
+  },
+
   -- Debugger
   {
     "mfussenegger/nvim-dap",
@@ -151,6 +161,16 @@ require("lazy").setup {
     version = "*",
     lazy = false,
     dependencies = "nvim-tree/nvim-web-devicons"
+  },
+
+  -- Update imports through LSP when files are renamed or moved in NvimTree.
+  {
+    "antosha417/nvim-lsp-file-operations",
+    dependencies = { "nvim-tree/nvim-tree.lua", "nvim-lua/plenary.nvim" },
+    config = function()
+      require("nvim-tree") -- Load the module before the bridge detects its integrations.
+      require("lsp-file-operations").setup()
+    end,
   },
 
   -- Netrw file icons
