@@ -1,6 +1,8 @@
 local telescope = require("telescope")
 local actions = require("telescope.actions")
 
+local grep_args = { "--glob", "!**/node_modules/**", "--glob", "!**/.git/**" }
+
 telescope.setup {
   defaults = {
     layout_strategy = "vertical",
@@ -22,7 +24,6 @@ telescope.setup {
         prompt_position = "top",
       },
     },
-    file_ignore_patterns = { ".git/*" },
     mappings = {
       i = {
         ["<esc>"] = actions.close, -- TODO: doesn't work
@@ -35,11 +36,37 @@ telescope.setup {
     },
   },
   pickers = {
+    live_grep = { additional_args = grep_args },
+    grep_string = { additional_args = grep_args },
+    -- Use Git's Delta pager; -Rc preserves colors and paints from the top.
+    git_status = {
+      previewer = require("telescope.previewers").new_termopen_previewer {
+        env = { LESS = "" }, -- Disable Git's default quit-if-one-screen flags.
+        get_command = function(entry, status)
+          -- Preview new files with Bat instead of a diff.
+          if entry.status == "??" or entry.status == "A " then
+            return { "bat", "--color=always", "--paging=always", "--pager=less -Rc", "--", entry.path }
+          end
+          return {
+            "git", "-C", status.picker.cwd, "-c", "core.pager=delta",
+            "-c", "delta.paging=always", "-c", "delta.pager=less -Rc",
+            "diff", "HEAD", "--", entry.value,
+          }
+        end,
+      },
+    },
     git_files = {
       show_untracked = true,
     },
     find_files = {
       hidden = true,
+      find_command = function(opts)
+        local command = { "rg", "--files", "--color", "never", "--glob", "!**/.git/**" }
+        if not opts.no_ignore then
+          vim.list_extend(command, { "--glob", "!**/node_modules/**" })
+        end
+        return command
+      end,
       -- no_ignore = true, -- includes files from .gitignore
     },
   },
@@ -47,6 +74,19 @@ telescope.setup {
 
 pcall(require("telescope").load_extension, "fzf")
 require("telescope").load_extension("emoji")
+
+local status_opts = {
+  layout_config = {
+    preview_cutoff = 0,
+    preview_height = 0.65,
+    width = 0.95,
+    height = 0.95,
+  }
+}
+
+local function status_picker()
+  require("telescope.builtin").git_status(vim.deepcopy(status_opts))
+end
 
 vim.keymap.set("n", "<leader>gf", require("telescope.builtin").git_files, { desc = "Search [G]it [F]iles" })
 vim.keymap.set("n", "<leader>ff", function()
@@ -79,18 +119,9 @@ vim.keymap.set("n", "<leader>sk", require("telescope.builtin").keymaps, { desc =
 vim.keymap.set("n", "<leader>sd", require("telescope.builtin").diagnostics, { desc = "[S]earch [D]iagnostics" })
 vim.keymap.set("n", "<leader>sr", require("telescope.builtin").resume, { desc = "[S]earch [R]esume" })
 vim.keymap.set("n", "<leader>sH", require("telescope.builtin").search_history, { desc = "[S]earch [H]istory" })
-vim.keymap.set("n", "<leader>sb", require("telescope.builtin").git_branches, { desc = "[S]earch Git [B]ranches" })
-vim.keymap.set("n", "<leader>sc", require("telescope.builtin").git_commits, { desc = "[S]earch Git [C]ommits" })
-vim.keymap.set("n", "<leader>ss", function()
-  require("telescope.builtin").git_status {
-    layout_config = {
-      preview_cutoff = 0,
-      preview_height = 0.65,
-      width = 0.95,
-      height = 0.95,
-    }
-  }
-end, { desc = "[Search] Git [S]tatus" })
+vim.keymap.set("n", "<leader>sb", require("telescope.builtin").git_branches, { desc = "[S]earch VCS [B]ranches" })
+vim.keymap.set("n", "<leader>sc", require("telescope.builtin").git_commits, { desc = "[S]earch VCS [C]ommits" })
+vim.keymap.set("n", "<leader>ss", status_picker, { desc = "[S]earch VCS [S]tatus" })
 vim.keymap.set("n", "<leader>se", "<cmd>Telescope emoji<cr>", { desc = "[S]earch [E]moji" })
 vim.keymap.set("n", "<leader>sv", function()
   require("telescope.builtin").find_files { cwd = vim.fn.stdpath("config") }
