@@ -77,8 +77,8 @@ setopt menu_complete # auto-insert first possible completion.
 # add-zsh-hook ... (){ ... } would overwrite add-zsh-hook itself and break fnm.
 autoload -Uz add-zsh-hook
 _list_directory_after_cd() {
-  if command -v exa >/dev/null; then
-    exa -F
+  if command -v eza >/dev/null; then
+    eza --icons=auto --classify=auto
   else
     case $OSTYPE in
       darwin*) command ls -hF --color=auto ;;
