@@ -6,4 +6,4 @@
 ## JavaScript and TypeScript
 
 - Write one statement per line.
-- Always use braces for `if`, `else if`, `else`, `for`, `for...in`, `for...of`, `while`, and `do...while`. Put the body on separate lines, even for a single statement.
+- Always use curly braces for conditional statements and loops, with the body on separate lines, even for a single statement.
