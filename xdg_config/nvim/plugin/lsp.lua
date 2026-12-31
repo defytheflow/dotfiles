@@ -6,30 +6,26 @@ vim.diagnostic.config {
   }
 }
 
-vim.lsp.handlers["textDocument/hover"] = vim.lsp.with(
-  vim.lsp.handlers.hover,
-  { border = "rounded" }
-)
+vim.keymap.set("n", "[d", function()
+  vim.diagnostic.jump { count = -1, float = true }
+end, { desc = "Go to previous [D]iagnostic message" })
 
-vim.lsp.handlers["textDocument/signatureHelp"] = vim.lsp.with(
-  vim.lsp.handlers.signature_help,
-  { border = "rounded" }
-)
+vim.keymap.set("n", "]d", function()
+  vim.diagnostic.jump { count = 1, float = true }
+end, { desc = "Go to next [D]iagnostic message" })
 
-vim.keymap.set("n", "[d", vim.diagnostic.goto_prev, { desc = "Go to previous [D]iagnostic message" })
-vim.keymap.set("n", "]d", vim.diagnostic.goto_next, { desc = "Go to next [D]iagnostic message" })
 vim.keymap.set("n", "<leader>e", vim.diagnostic.open_float, { desc = "Show diagnostics in a floating window" })
 -- vim.keymap.set("n", "<leader>q", vim.diagnostic.setloclist, { desc = "Open diagnostics list" })
 
 vim.keymap.set("n", "[E", function()
-  vim.diagnostic.goto_prev { severity = vim.diagnostic.severity.ERROR }
+  vim.diagnostic.jump { count = -1, float = true, severity = vim.diagnostic.severity.ERROR }
 end, { desc = "Go to previous [E]rror" })
 
 vim.keymap.set("n", "]E", function()
-  vim.diagnostic.goto_next { severity = vim.diagnostic.severity.ERROR }
+  vim.diagnostic.jump { count = 1, float = true, severity = vim.diagnostic.severity.ERROR }
 end, { desc = "Go to next [E]rror" })
 
-local on_attach = function(_, bufnr)
+local on_attach = function(client, bufnr)
   local map = function(mode)
     return function(keys, func, desc)
       if desc then
@@ -42,13 +38,29 @@ local on_attach = function(_, bufnr)
   local nmap = map("n")
   local xmap = map("x")
 
-  vim.keymap.set("n", "<leader>O", ":Lspsaga outline toggle<CR>", { desc = "LSP: [O]utline" })
-  vim.keymap.set("n", "<leader>lr", vim.cmd.LspRestart, { desc = "LSP: [R]estart" })
+  -- SERVER MANAGEMENT
+
+  nmap("<leader>lr", function()
+    vim.cmd("lsp restart")
+  end, "[R]estart")
+
+  -- OUTLINE
+
+  nmap("<leader>O", function()
+    vim.cmd.Lspsaga("outline")
+  end, "[O]utline")
+
+  -- RENAME
 
   nmap("<leader>rn", function()
-    -- vim.lsp.buf.rename()
     vim.cmd.Lspsaga("rename") -- vim.lsp.buf.rename
   end, "[R]e[n]ame")
+
+  vim.keymap.set("n", "<leader>rN", function()
+    return ":IncRename " .. vim.fn.expand("<cword>")
+  end, { expr = true, buffer = bufnr, desc = "LSP: [R]e[n]ame" })
+
+  -- PEEK
 
   nmap("<leader>pd", function()
     vim.cmd.Lspsaga("peek_definition")
@@ -58,9 +70,7 @@ local on_attach = function(_, bufnr)
     vim.cmd.Lspsaga("finder")
   end, "[P]eek [R]eferences")
 
-  vim.keymap.set("n", "<leader>rN", function()
-    return ":IncRename " .. vim.fn.expand("<cword>")
-  end, { expr = true, buffer = bufnr, desc = "LSP: [R]e[n]ame" })
+  -- CODE ACTIONS
 
   nmap("<leader>ca", function()
     vim.cmd.Lspsaga("code_action") -- vim.lsp.buf.code_action
@@ -80,6 +90,8 @@ local on_attach = function(_, bufnr)
     vim.lsp.buf.definition()
   end, "[G]oto [D]efinition in vertical split")
 
+  -- REFERENCES
+
   nmap("gr", function()
     require("telescope.builtin").lsp_references {
       fname_width = 50,
@@ -91,22 +103,40 @@ local on_attach = function(_, bufnr)
       },
     }
   end, "[G]oto [R]eferences")
+
+  -- IMPLEMENTATIONS
+
   nmap("gI", require("telescope.builtin").lsp_implementations, "[G]oto [I]mplementation")
+
   nmap("<leader>D", vim.lsp.buf.type_definition, "Type [D]efinition")
+
+  -- SYMBOLS
+
   nmap("<leader>ds", function()
     require("telescope.builtin").lsp_document_symbols {
       fname_width = 50,
       symbol_width = 40,
     }
   end, "[D]ocument [S]ymbols")
+
   nmap("<leader>ws", function()
     require("telescope.builtin").lsp_dynamic_workspace_symbols {
       fname_width = 50,
       symbol_width = 40,
     }
   end, "[W]orkspace [S]ymbols")
-  nmap("K", vim.lsp.buf.hover, "Hover Documentation")
-  nmap("<C-k>", vim.lsp.buf.signature_help, "Signature Documentation")
+
+  -- DOCUMENTATION
+
+  nmap("K", function()
+    vim.lsp.buf.hover { border = "rounded" }
+  end, "Hover Documentation")
+
+  nmap("<C-k>", function()
+    vim.lsp.buf.signature_help { border = "rounded" }
+  end, "Signature Documentation")
+
+  -- WORKSPACE MANAGEMENT
 
   nmap("<leader>wa", vim.lsp.buf.add_workspace_folder, "[W]orkspace [A]dd Folder")
   nmap("<leader>wr", vim.lsp.buf.remove_workspace_folder, "[W]orkspace [R]emove Folder")
@@ -114,28 +144,40 @@ local on_attach = function(_, bufnr)
     print(vim.inspect(vim.lsp.buf.list_workspace_folders()))
   end, "[W]orkspace [L]ist Folders")
 
+  -- FORMATTING
+
   vim.api.nvim_buf_create_user_command(bufnr, "Format", function(_)
     vim.lsp.buf.format()
   end, { desc = "Format current buffer with LSP" })
 
   nmap("<leader>f", vim.lsp.buf.format, "Format")
   xmap("<leader>f", vim.lsp.buf.format, "Format")
-
-  -- Formats code on save
-  vim.api.nvim_create_autocmd("BufWritePre", {
-    pattern = { "*.go" },
-    callback = function()
-      vim.lsp.buf.format { async = false }
-    end
-  })
 end
 
 local servers = {
   clangd = {},
-  -- gopls = {}, -- mason can't download it and throws an error
   pyright = {},
   rust_analyzer = {},
-  ts_ls = {},
+  ts_ls = {
+    typescript = {
+      inlayHints = {
+        includeInlayParameterNameHints = "literals",
+        includeInlayVariableTypeHints = true,
+        includeInlayFunctionLikeReturnTypeHints = true,
+        includeInlayFunctionParameterTypeHints = true,
+        includeInlayEnumMemberValueHints = true,
+        -- includeInlayPropertyDeclarationTypeHints = true,
+      },
+    },
+    javascript = {
+      inlayHints = {
+        -- includeInlayParameterNameHints = "literals",
+        includeInlayVariableTypeHints = false,
+        includeInlayFunctionLikeReturnTypeHints = false,
+        -- includeInlayFunctionParameterTypeHints = true,
+      },
+    },
+  },
   tailwindcss = {
     tailwindCSS = {
       experimental = {
@@ -148,12 +190,15 @@ local servers = {
   },
   ruff = {},
   eslint = {},
+  -- stylelint_lsp = { filetypes = { "css", "less", "scss", "vue" } },
+  -- cssmodules_ls = {},
   gopls = {},
   emmet_language_server = {},
   html = { filetypes = { "html", "twig", "hbs" } },
   cssls = {},
   lua_ls = {
     Lua = {
+      diagnostics = { globals = { "vim" } },
       workspace = { checkThirdParty = false },
       telemetry = { enable = false },
     },
@@ -169,24 +214,16 @@ require("neodev").setup()
 local capabilities = vim.lsp.protocol.make_client_capabilities()
 capabilities = require("cmp_nvim_lsp").default_capabilities(capabilities)
 
-local mason_lspconfig = require("mason-lspconfig")
+for server_name, settings in pairs(servers) do
+  vim.lsp.config(server_name, {
+    capabilities = capabilities,
+    on_attach = on_attach,
+    settings = settings,
+    filetypes = settings.filetypes,
+  })
+end
 
-mason_lspconfig.setup {
-  ensure_installed = vim.tbl_keys(servers),
-}
-
-mason_lspconfig.setup_handlers {
-  function(server_name)
-    require("lspconfig")[server_name].setup {
-      capabilities = capabilities,
-      on_attach = on_attach,
-      settings = servers[server_name],
-      filetypes = (servers[server_name] or {}).filetypes,
-    }
-  end
-}
-
-require("lspconfig").jsonls.setup({
+vim.lsp.config("jsonls", {
   capabilities = require('cmp_nvim_lsp').default_capabilities(),
   settings = {
     json = {
@@ -200,24 +237,32 @@ require("lspconfig").jsonls.setup({
   }
 })
 
-require("lspconfig").ts_ls.setup {
+vim.lsp.config("ts_ls", {
   capabilities = capabilities,
+  -- Keep hints visible without clickable links: TypeScript 5.3.3 crashes on destructured parameter types.
+  init_options = { preferences = { interactiveInlayHints = false } },
   on_attach = function(client, bufnr)
     on_attach(client, bufnr)
     require("twoslash-queries").attach(client, bufnr)
   end
-}
+})
 
 -- NOTE: mason can't install it
-require("lspconfig").sourcekit.setup {
+vim.lsp.config("sourcekit", {
   capabilities = capabilities,
   on_attach = on_attach,
-}
+})
+vim.lsp.enable("sourcekit")
 
 -- NOTE: mason throws an error trying to install it
-require("lspconfig").ocamllsp.setup {
+vim.lsp.config("ocamllsp", {
   capabilities = capabilities,
   on_attach = on_attach,
+})
+vim.lsp.enable("ocamllsp")
+
+require("mason-lspconfig").setup {
+  ensure_installed = vim.tbl_keys(servers),
 }
 
 local cmp = require("cmp")
@@ -300,29 +345,30 @@ require("lspsaga").setup {
 local null_ls = require("null-ls")
 
 null_ls.setup {
-  debug = true,
+  debug = false,
   sources = {
-    null_ls.builtins.diagnostics.flake8,
+    -- require("none-ls.diagnostics.flake8"),
     null_ls.builtins.formatting.isort,
     null_ls.builtins.diagnostics.mypy,
-    null_ls.builtins.formatting.black,
+    -- null_ls.builtins.formatting.black,
     null_ls.builtins.formatting.sql_formatter.with {
       filetypes = { "sql", "mysql", }
     },
-    null_ls.builtins.formatting.prettier.with {
-      -- extra_args = { "--print-width", "90" }
-    },
+    null_ls.builtins.formatting.prettier,
     null_ls.builtins.diagnostics.phpstan.with {
-      args = { "analyze", "--error-format", "json", "--no-progress" }
+      method = require("null-ls").methods.DIAGNOSTICS_ON_SAVE,
+      to_temp_file = false,
+      args = { "analyze", "--error-format", "json", "--no-progress", "$FILENAME" }
     }
   },
   on_attach = function(_, bufnr)
-    local desc = "Format current buffer with null-ls"
+    local desc = "Format current buffer with none-ls"
 
     vim.api.nvim_buf_create_user_command(bufnr, "Format", function(_)
       vim.lsp.buf.format()
     end, { desc = desc })
 
-    vim.keymap.set({ "n", "x" }, "<leader>f", vim.lsp.buf.format, { buffer = bufnr, desc = desc })
+    vim.keymap.set("n", "<leader>f", vim.lsp.buf.format, { buffer = bufnr, desc = desc })
+    vim.keymap.set("x", "<leader>f", vim.lsp.buf.format, { buffer = bufnr, desc = desc })
   end
 }
