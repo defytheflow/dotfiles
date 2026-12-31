@@ -71,7 +71,13 @@ test("help, list and doctor are read-only and unsupported commands fail safely",
     return spawnSync(process.execPath, [join(__dirname, "install.ts"), ...args], {
       encoding: "utf8",
       // Keep Bun's own transpiler cache out of the disposable home.
-      env: { HOME: home, PATH: "", BUN_RUNTIME_TRANSPILER_CACHE_PATH: "0" },
+      env: {
+        HOME: home,
+        XDG_CONFIG_HOME: join(home, "custom-config"),
+        CODEX_HOME: join(home, "custom-codex"),
+        PATH: "",
+        BUN_RUNTIME_TRANSPILER_CACHE_PATH: "0",
+      },
     });
   }
 
@@ -92,7 +98,11 @@ test("help, list and doctor are read-only and unsupported commands fail safely",
     assert.equal(run("list", "configs").stdout, list.stdout);
     assert.match(list.stdout, /essential.*zsh.*optional.*ipython.*legacy.*i3 \(Linux only\)/s);
     assert.doesNotMatch(list.stdout, /codex\/AGENTS.md/);
-    assert.match(run("list", "-v").stdout, /codex\/AGENTS.md/);
+    const preview = run("list", "-v").stdout;
+    assert.ok(preview.includes(`home/.inputrc → ${join(home, ".inputrc")}`));
+    assert.ok(preview.includes(`xdg_config/tmux/tmux.conf → ${join(home, "custom-config/tmux/tmux.conf")}`));
+    assert.ok(preview.includes(`codex/AGENTS.md → ${join(home, "custom-codex/AGENTS.md")}`));
+    assert.ok(preview.includes("shell/zsh/.zshrc → shell command"));
     assert.equal(run("list", "unknown").status, 1);
     assert.equal(run("list", "--yes").status, 1);
     assert.equal(run("doctor", "--yes").status, 1);

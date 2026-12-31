@@ -17,8 +17,10 @@ bun install/install.ts doctor
 ```
 
 `list` and `list configs` show the same inventory, including platform restrictions.
-Add `-v` to see the source paths. Listing makes no changes and does not check
-which files are already linked.
+Add `-v` to preview destination paths on this platform. The preview respects
+`XDG_CONFIG_HOME` and `CODEX_HOME`. It shows only the source for other platforms.
+Zsh uses the planned `shell` command. Listing makes no changes and does not
+check which files are already linked.
 
 - Essential items are intended for the default setup.
 - Optional items are intended for `--all` on supported platforms.

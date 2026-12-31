@@ -1,4 +1,5 @@
 import { configs } from "../configs";
+import { destinationFor } from "../destinations";
 
 export function list(verbose: boolean) {
   const platforms = { darwin: "macOS", linux: "Linux", win32: "Windows" };
@@ -9,7 +10,14 @@ export function list(verbose: boolean) {
       const label = config.platform ? ` (${platforms[config.platform]} only)` : "";
       console.log(`  ${name}${label}`);
       if (verbose) {
-        for (const source of config.sources) console.log(`    ${source}`);
+        for (const source of config.sources) {
+          if (config.platform && config.platform !== process.platform) {
+            console.log(`    ${source}`);
+            continue;
+          }
+          const target = name === "zsh" ? "shell command" : destinationFor(source);
+          console.log(`    ${source} → ${target ?? "unmapped"}`);
+        }
       }
     }
     console.log();

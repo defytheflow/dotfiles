@@ -20,7 +20,7 @@ Planned commands:
 
 Options:
   -h, --help          Show this help
-  -v, --verbose       Show source paths with list
+  -v, --verbose       Show source and destination paths with list
 
 Planned options:
   -n, --dry-run       Preview changes without applying them
