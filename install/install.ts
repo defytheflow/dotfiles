@@ -5,6 +5,9 @@ import { install } from "./commands/install";
 import { link } from "./commands/link";
 import { listConfigs, listPackages } from "./commands/list";
 
+import { configIssues } from "./configs";
+import { providerIssues } from "./packages";
+
 const COMMANDS = ["list", "link", "install", "shell", "setup", "doctor"];
 
 const HELP = `Usage: bun install/install.ts <command> [targets...] [options]
@@ -15,7 +18,7 @@ Commands:
   list [configs]                 Show configurations by category
   list packages                  Show installed and missing tools by group
   install <packages...>          Install missing packages by name, --group or --all
-  doctor                         Check the configuration inventory
+  doctor                         Check configuration and package inventories
   link <configs...>              Create missing links after confirmation
   link --all                     Link applicable non-legacy configs except Zsh
 
@@ -59,6 +62,7 @@ async function main(args: string[]) {
   }
 
   if (command === "install") {
+    checkInventory(providerIssues());
     return install(targets, {
       all: values.all,
       dryRun: values["dry-run"],
@@ -73,6 +77,7 @@ async function main(args: string[]) {
       throw new Error("Package groups are unavailable for link.");
     }
 
+    checkInventory(configIssues());
     return link(targets, {
       all: values.all,
       dryRun: values["dry-run"],
@@ -88,7 +93,7 @@ async function main(args: string[]) {
 
     const issues = doctor();
     if (issues.length === 0) {
-      console.log("Configuration inventory looks good.");
+      console.log("Configuration and package inventories look good.");
     } else {
       for (const issue of issues) {
         console.error(issue);
@@ -111,13 +116,21 @@ async function main(args: string[]) {
     }
 
     if (target === "packages") {
+      checkInventory(providerIssues());
       return listPackages({ verbose: values.verbose });
     }
 
+    checkInventory(configIssues());
     return listConfigs({ verbose: values.verbose });
   }
 
   throw new Error(`Command "${command}" is not implemented yet.`);
+}
+
+function checkInventory(issues: string[]) {
+  if (issues.length) {
+    throw new Error(issues.join("\n"));
+  }
 }
 
 main(process.argv.slice(2)).catch(error => {

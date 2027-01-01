@@ -1,6 +1,6 @@
 import { join } from "node:path";
 
-import { CONFIGS, destinationFor } from "../configs";
+import { CATEGORIES, CONFIGS, destinationFor, PLATFORMS } from "../configs";
 import { destinationStatus } from "../destinations";
 import { detectPackage } from "../detect";
 import { PACKAGE_GROUPS, packagesIn } from "../packages";
@@ -13,10 +13,9 @@ type ListOptions = {
 export function listConfigs(options: ListOptions = {}): void {
   const { verbose = false } = options;
 
-  const platforms = { darwin: "macOS", linux: "Linux", win32: "Windows" };
   const width = Math.max(...Object.keys(CONFIGS).map(name => name.length));
 
-  for (const category of ["essential", "optional", "legacy"]) {
+  for (const category of CATEGORIES) {
     console.log(style("bold", category[0].toUpperCase() + category.slice(1)));
 
     for (const [name, config] of Object.entries(CONFIGS)) {
@@ -25,7 +24,7 @@ export function listConfigs(options: ListOptions = {}): void {
       }
 
       const prefix = `  ${name.padEnd(width)}  `;
-      const label = config.platform ? style("dim", `(${platforms[config.platform]} only)`) : "";
+      const label = config.platform ? style("dim", `(${PLATFORMS[config.platform]} only)`) : "";
 
       if (config.platform && config.platform !== process.platform) {
         console.log(prefix + label);

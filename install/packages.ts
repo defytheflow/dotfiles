@@ -24,6 +24,15 @@ export type Package = PackageDetails & {
   module?: string;
 };
 
+export const INSTALL_COMMANDS: Record<Provider, string[]> = {
+  brew: ["brew", "install"],
+  "brew cask": ["brew", "install", "--cask"],
+  npm: ["npm", "install", "--global"],
+  pnpm: ["pnpm", "add", "--global"],
+  pipx: ["pipx", "install"],
+  "go install": ["go", "install"],
+};
+
 export const PACKAGE_GROUPS: Record<string, PackageGroup> = {
   core: {
     default: true,
@@ -144,6 +153,21 @@ export const PACKAGE_GROUPS: Record<string, PackageGroup> = {
     },
   },
 };
+
+export function providerIssues(groups = PACKAGE_GROUPS): string[] {
+  const issues: string[] = [];
+
+  for (const [name, group] of Object.entries(groups)) {
+    for (const provider of Object.keys(group.packages)) {
+      if (!Object.hasOwn(INSTALL_COMMANDS, provider)) {
+        const supported = Object.keys(INSTALL_COMMANDS).join(", ");
+        issues.push(`Invalid provider "${provider}" for ${name}. Expected ${supported}.`);
+      }
+    }
+  }
+
+  return issues;
+}
 
 export function packagesIn(group: PackageGroup): Package[] {
   const packages: Package[] = [];

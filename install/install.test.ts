@@ -12,7 +12,7 @@ import { test } from "node:test";
 import { CONFIGS, filesIn } from "./configs";
 import { doctor } from "./commands/doctor";
 import { destinationStatus } from "./destinations";
-import { PACKAGE_GROUPS, packagesIn } from "./packages";
+import { PACKAGE_GROUPS, packagesIn, providerIssues } from "./packages";
 import { confirm } from "./utils/confirm";
 
 const PACKAGE_COUNT = Object.values(PACKAGE_GROUPS).flatMap(packagesIn).length;
@@ -65,6 +65,44 @@ test("destination checks recognize links and preserve conflicting paths", () => 
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("doctor reports category and platform typos even on a different platform", () => {
+  const root = mkdtempSync(join(tmpdir(), "dots-typos-"));
+
+  try {
+    mkdirSync(join(root, "home"));
+    writeFileSync(join(root, "home/example"), "");
+
+    const issues = doctor({
+      root,
+      configs: {
+        example: {
+          // @ts-expect-error Bun runs the inventory without type checking.
+          category: "optionall",
+          // @ts-expect-error A misspelled platform must not silently skip the entry.
+          platform: "dawrin",
+          sources: ["home/example"],
+        },
+      },
+    });
+
+    assert.match(issues.join("\n"), /Invalid category "optionall" for example.*optional/);
+    assert.match(issues.join("\n"), /Invalid platform "dawrin" for example.*darwin/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("unknown package providers are reported with the group name", () => {
+  const issues = providerIssues({
+    utilities: {
+      default: false,
+      // @ts-expect-error Simulate a provider typo in the inventory.
+      packages: { breww: ["bat"] },
+    },
+  });
+  assert.match(issues.join("\n"), /Invalid provider "breww" for utilities.*brew/);
 });
 
 test("doctor reports missing and unregistered sources and respects managed directories", () => {

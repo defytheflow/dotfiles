@@ -1,8 +1,9 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
-import { CONFIGS, type Config } from "../configs";
+import { CONFIGS, configIssues, type Config } from "../configs";
 import { resolveConfigs } from "../destinations";
+import { providerIssues } from "../packages";
 
 type DoctorOptions = {
   root?: string;
@@ -11,7 +12,9 @@ type DoctorOptions = {
 
 export function doctor(options: DoctorOptions = {}): string[] {
   const { root = join(__dirname, "../.."), configs = CONFIGS } = options;
-  const { issues } = resolveConfigs(configs, { root });
+  const issues = [...configIssues(configs), ...providerIssues()];
+  issues.push(...resolveConfigs(configs, { root }).issues);
+
   const sources = Object.values(configs).flatMap(config => config.sources);
 
   function checkDirectory(directory: string) {

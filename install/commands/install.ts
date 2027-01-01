@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 
 import { detectPackage } from "../detect";
-import { PACKAGE_GROUPS, packagesIn, type Package, type Provider } from "../packages";
+import { INSTALL_COMMANDS, PACKAGE_GROUPS, packagesIn, type Package } from "../packages";
 import { confirm } from "../utils/confirm";
 import { style } from "../utils/style";
 
@@ -11,15 +11,6 @@ type InstallOptions = {
   groups?: string[];
   yes?: boolean;
   verbose?: boolean;
-};
-
-const INSTALL_COMMANDS: Record<Provider, string[]> = {
-  brew: ["brew", "install"],
-  "brew cask": ["brew", "install", "--cask"],
-  npm: ["npm", "install", "--global"],
-  pnpm: ["pnpm", "add", "--global"],
-  pipx: ["pipx", "install"],
-  "go install": ["go", "install"],
 };
 
 export async function install(names: string[], options: InstallOptions = {}): Promise<void> {

@@ -2,11 +2,14 @@ import { readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
+export const CATEGORIES = ["essential", "optional", "legacy"] as const;
+export const PLATFORMS = { darwin: "macOS", linux: "Linux", win32: "Windows" };
+
 export type Config = {
-  category: "essential" | "optional" | "legacy";
+  category: typeof CATEGORIES[number];
   sources: string[];
   shell?: boolean;
-  platform?: "darwin" | "linux" | "win32";
+  platform?: keyof typeof PLATFORMS;
 };
 
 const HOME = homedir();
@@ -83,6 +86,23 @@ export const CONFIGS: Record<string, Config> = {
     platform: "win32",
   },
 };
+
+export function configIssues(configs = CONFIGS): string[] {
+  const issues: string[] = [];
+
+  for (const [name, { category, platform }] of Object.entries(configs)) {
+    if (!CATEGORIES.includes(category)) {
+      issues.push(`Invalid category "${category}" for ${name}. Expected ${CATEGORIES.join(", ")}.`);
+    }
+
+    if (platform !== undefined && !Object.hasOwn(PLATFORMS, platform)) {
+      const supported = Object.keys(PLATFORMS).join(", ");
+      issues.push(`Invalid platform "${platform}" for ${name}. Expected ${supported}.`);
+    }
+  }
+
+  return issues;
+}
 
 export function destinationFor(source: string): string | undefined {
   if (source === ".profile") {

@@ -58,7 +58,12 @@ bun install/install.ts doctor
 bun install/install.ts link -nv example
 ```
 
-`doctor` checks for empty entries, missing files, unsafe paths and overlapping
+`doctor` reports invalid categories, platforms and package providers, including
+the affected entry and accepted values. Fix configuration errors before using
+`list configs` or `link`, and provider errors before using `list packages` or
+`install`. These checks apply even with `--yes`.
+
+It also checks for empty entries, missing files, unsafe paths and overlapping
 or unmapped destinations on the current platform. It also reports unregistered
 entries under `home/` and `xdg_config/`. It exits with status 1 for issues.
 `link` checks the selected entries before creating any links.
