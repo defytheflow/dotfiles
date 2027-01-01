@@ -346,6 +346,9 @@
   //* JavaScript.
   "[javascript][javascriptreact]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.detectIndentation": false,
+    "editor.tabSize": 4,
+    "prettier.tabWidth": 4,
     // "js/ts.inlayHints.parameterNames.enabled": "literals",
     "js/ts.inlayHints.functionLikeReturnTypes.enabled": false,
     "js/ts.inlayHints.variableTypes.enabled": false,
@@ -355,6 +358,9 @@
   //* TypeScript.
   "[typescript][typescriptreact]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.detectIndentation": false,
+    "editor.tabSize": 4,
+    "prettier.tabWidth": 4,
     // This setting messes up react components completion.
     // "js/ts.suggest.completeFunctionCalls": true,
     "js/ts.inlayHints.parameterNames.enabled": "literals",

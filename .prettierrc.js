@@ -4,6 +4,12 @@ module.exports = {
   arrowParens: "avoid",
   overrides: [
     {
+      files: "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}",
+      options: {
+        tabWidth: 4,
+      },
+    },
+    {
       files: "settings.json",
       options: {
         printWidth: 100,
