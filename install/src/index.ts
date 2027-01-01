@@ -1,8 +1,11 @@
+import { parseArgs } from "node:util";
+
 import { install } from "./commands/install";
 import { link } from "./commands/link";
 
 async function main(args: string[]) {
-    const [command, ...targets] = args;
+    const { positionals } = parseArgs({ args, allowPositionals: true });
+    const [command, ...targets] = positionals;
 
     switch (command) {
         case "install":
