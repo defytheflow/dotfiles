@@ -40,6 +40,27 @@ A configuration with several files may show multiple statuses. Use `-v` to see w
 - Optional items are intended for `--all` on supported platforms.
 - Legacy items will always require explicit selection.
 
+## Zsh startup
+
+The local `~/.zprofile` points Zsh at the checkout. For example, with the
+repository under `~/Developer/Repos/dotfiles`, the shared setup uses this block.
+
+```zsh
+export DOTFILES_HOME="$HOME/Developer/Repos/dotfiles"
+export ZDOTDIR="$DOTFILES_HOME/shell/zsh"
+
+if [[ -r "$ZDOTDIR/.zshenv" ]]; then
+  source "$ZDOTDIR/.zshenv"
+fi
+```
+
+A fresh login shell looks for `.zshenv` before it reads `~/.zprofile`, so the
+profile loads it explicitly. Child shells inherit `ZDOTDIR` and load it directly.
+The shared `.zshenv` sets up PATH, reads `~/.config/zsh/credentials.zsh` for
+login shells and loads optional overrides from `~/.config/zsh/local.zsh`.
+Both private files stay outside the checkout. Interactive settings live in
+`.zshrc`. The planned `shell` command will manage the local profile.
+
 ## Adding a configuration
 
 For a file at `~/.config/example/settings.toml`, put the shareable copy in
