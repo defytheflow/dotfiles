@@ -66,7 +66,7 @@ export const CONFIGS: Record<string, Config> = {
 };
 
 // Keep private files outside these directories. All visible files and links are included.
-export function filesIn(directory: string, options: { root?: string } = {}) {
+export function filesIn(directory: string, options: { root?: string } = {}): string[] {
   const { root = join(__dirname, "..") } = options;
 
   return readdirSync(join(root, directory), { withFileTypes: true })

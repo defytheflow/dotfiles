@@ -8,7 +8,7 @@ type ListOptions = {
   verbose?: boolean;
 };
 
-export function list(options: ListOptions = {}) {
+export function list(options: ListOptions = {}): void {
   const { verbose = false } = options;
 
   const platforms = { darwin: "macOS", linux: "Linux", win32: "Windows" };

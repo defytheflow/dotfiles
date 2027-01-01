@@ -10,7 +10,7 @@ type LinkOptions = {
   verbose?: boolean;
 };
 
-export function previewLinks(names: string[], options: LinkOptions = {}) {
+export function previewLinks(names: string[], options: LinkOptions = {}): void {
   const { all = false, verbose = false } = options;
 
   if (all && names.length) {

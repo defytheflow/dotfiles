@@ -8,7 +8,7 @@ type DoctorOptions = {
   sources?: string[];
 };
 
-export function doctor(options: DoctorOptions = {}) {
+export function doctor(options: DoctorOptions = {}): string[] {
   const {
     root = join(__dirname, "../.."),
     sources = Object.values(CONFIGS).flatMap(config => config.sources),

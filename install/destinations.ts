@@ -18,7 +18,7 @@ if (process.platform === "darwin") {
   ROOTS.vscode = join(XDG, "Code/User");
 }
 
-export function destinationFor(source: string) {
+export function destinationFor(source: string): string | undefined {
   if (source === ".profile") {
     return join(HOME, ".profile");
   }
@@ -33,7 +33,10 @@ export function destinationFor(source: string) {
   return root ? join(root, ...parts) : undefined;
 }
 
-export function destinationStatus(source: string, target: string) {
+export function destinationStatus(
+  source: string,
+  target: string,
+): "linked" | "missing" | "conflict" {
   try {
     // lstat sees broken links even when their targets no longer exist.
     if (!lstatSync(target, { throwIfNoEntry: false })) {
