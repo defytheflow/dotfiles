@@ -118,12 +118,16 @@ function formatStatus(status: string) {
   switch (status) {
     case "installed":
       return style("green", "✓ installed");
+
     case "linked":
       return style("green", "✓ linked");
+
     case "missing":
       return style("yellow", "○ missing");
+
     case "conflict":
       return style("red", "! conflict");
+
     default:
       return style("dim", status);
   }
