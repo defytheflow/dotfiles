@@ -1,11 +1,11 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
-import { configs } from "../configs";
+import { CONFIGS } from "../configs";
 
 export function doctor(
   root = join(__dirname, "../.."),
-  sources = Object.values(configs).flatMap(config => config.sources),
+  sources = Object.values(CONFIGS).flatMap(config => config.sources),
 ) {
   const issues: string[] = [];
 

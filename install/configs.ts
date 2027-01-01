@@ -16,7 +16,7 @@ export function filesIn(directory: string, root = join(__dirname, "..")) {
 }
 
 // Paths are relative to the repository root. Each name is one selectable item.
-export const configs: Record<string, Config> = {
+export const CONFIGS: Record<string, Config> = {
   // Essentials for setup.
   zsh: {
     category: "essential",

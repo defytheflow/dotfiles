@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { configs, filesIn } from "./configs";
+import { CONFIGS, filesIn } from "./configs";
 import { doctor } from "./commands/doctor";
 import { destinationStatus } from "./destinations";
 
@@ -90,7 +90,7 @@ test("configuration sources exist and exclude the old profile and VS Code state"
     "vscode/workspaceStorage",
   ];
 
-  for (const [name, config] of Object.entries(configs)) {
+  for (const [name, config] of Object.entries(CONFIGS)) {
     assert.ok(config.sources.length, name);
 
     for (const source of config.sources) {

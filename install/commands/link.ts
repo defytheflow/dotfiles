@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
-import { configs } from "../configs";
+import { CONFIGS } from "../configs";
 import { destinationFor, destinationStatus } from "../destinations";
 import { style } from "../utils/style";
 
@@ -11,8 +11,8 @@ export function previewLinks(names: string[], all: boolean, verbose: boolean) {
   }
 
   if (all) {
-    names = Object.keys(configs).filter(name => {
-      const { category, platform } = configs[name];
+    names = Object.keys(CONFIGS).filter(name => {
+      const { category, platform } = CONFIGS[name];
       return name !== "zsh" && category !== "legacy" && (!platform || platform === process.platform);
     });
   }
@@ -31,7 +31,7 @@ export function previewLinks(names: string[], all: boolean, verbose: boolean) {
   const lines: string[] = [];
 
   for (const name of new Set(names)) {
-    if (!Object.hasOwn(configs, name)) {
+    if (!Object.hasOwn(CONFIGS, name)) {
       throw new Error(`Unknown configuration: ${name}`);
     }
 
@@ -39,7 +39,7 @@ export function previewLinks(names: string[], all: boolean, verbose: boolean) {
       throw new Error("Zsh is handled separately by the planned shell command.");
     }
 
-    const { sources, platform } = configs[name];
+    const { sources, platform } = CONFIGS[name];
 
     if (platform && platform !== process.platform) {
       throw new Error(`${name} requires ${platform}.`);

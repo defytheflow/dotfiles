@@ -4,9 +4,9 @@ import { doctor } from "./commands/doctor";
 import { previewLinks } from "./commands/link";
 import { list } from "./commands/list";
 
-const commands = ["list", "link", "install", "shell", "setup", "doctor"];
+const COMMANDS = ["list", "link", "install", "shell", "setup", "doctor"];
 
-const help = `Usage: bun install/install.ts <command> [targets...] [options]
+const HELP = `Usage: bun install/install.ts <command> [targets...] [options]
 
 Requires Bun. No package installation is needed to run this CLI.
 
@@ -45,7 +45,7 @@ function main(args: string[]) {
   });
 
   if (args.length === 0 || values.help) {
-    console.log(help);
+    console.log(HELP);
     return;
   }
 
@@ -55,7 +55,7 @@ function main(args: string[]) {
     throw new Error("Missing command.");
   }
 
-  if (!commands.includes(command)) {
+  if (!COMMANDS.includes(command)) {
     throw new Error(`Unknown command: ${command}`);
   }
 

@@ -2,33 +2,33 @@ import { lstatSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
-const home = homedir();
-const xdg = process.env.XDG_CONFIG_HOME || join(home, ".config");
+const HOME = homedir();
+const XDG = process.env.XDG_CONFIG_HOME || join(HOME, ".config");
 
-const roots: Record<string, string> = {
-  home,
-  xdg_config: xdg,
-  codex: process.env.CODEX_HOME || join(home, ".codex"),
+const ROOTS: Record<string, string> = {
+  home: HOME,
+  xdg_config: XDG,
+  codex: process.env.CODEX_HOME || join(HOME, ".codex"),
 };
 
 if (process.platform === "darwin") {
-  roots.vscode = join(home, "Library/Application Support/Code/User");
-  roots.xcode = join(home, "Library/Developer/Xcode/UserData/FontAndColorThemes");
+  ROOTS.vscode = join(HOME, "Library/Application Support/Code/User");
+  ROOTS.xcode = join(HOME, "Library/Developer/Xcode/UserData/FontAndColorThemes");
 } else if (process.platform === "linux") {
-  roots.vscode = join(xdg, "Code/User");
+  ROOTS.vscode = join(XDG, "Code/User");
 }
 
 export function destinationFor(source: string) {
   if (source === ".profile") {
-    return join(home, ".profile");
+    return join(HOME, ".profile");
   }
 
   if (source === "shell/bash/.bashrc") {
-    return join(home, ".bashrc");
+    return join(HOME, ".bashrc");
   }
 
   const [directory, ...parts] = source.split("/");
-  const root = roots[directory];
+  const root = ROOTS[directory];
 
   return root ? join(root, ...parts) : undefined;
 }

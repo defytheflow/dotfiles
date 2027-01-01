@@ -1,6 +1,6 @@
 import { join } from "node:path";
 
-import { configs } from "../configs";
+import { CONFIGS } from "../configs";
 import { destinationFor, destinationStatus } from "../destinations";
 import { style } from "../utils/style";
 
@@ -19,12 +19,12 @@ function formatStatus(status: string) {
 
 export function list(verbose: boolean) {
   const platforms = { darwin: "macOS", linux: "Linux", win32: "Windows" };
-  const width = Math.max(...Object.keys(configs).map(name => name.length));
+  const width = Math.max(...Object.keys(CONFIGS).map(name => name.length));
 
   for (const category of ["essential", "optional", "legacy"]) {
     console.log(style("bold", category[0].toUpperCase() + category.slice(1)));
 
-    for (const [name, config] of Object.entries(configs)) {
+    for (const [name, config] of Object.entries(CONFIGS)) {
       if (config.category !== category) {
         continue;
       }
