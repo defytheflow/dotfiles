@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { BREW_PACKAGES } from "../packages";
 import { confirm } from "../utils/confirm";
 
-export async function installPackages(requested: string[]): Promise<void> {
+export async function install(requested: string[]): Promise<void> {
     const packages = requested.length ? [...new Set(requested)] : BREW_PACKAGES;
     const unknown = packages.filter((name) => !BREW_PACKAGES.includes(name));
     if (unknown.length) {

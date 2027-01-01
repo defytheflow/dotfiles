@@ -1,16 +1,16 @@
-import { installPackages } from "./commands/install";
-import { linkConfigs } from "./commands/link";
+import { install } from "./commands/install";
+import { link } from "./commands/link";
 
 async function main(args: string[]) {
     const [command, ...targets] = args;
 
     switch (command) {
         case "install":
-            await installPackages(targets);
+            await install(targets);
             break;
 
         case "link":
-            await linkConfigs(targets);
+            await link(targets);
             break;
 
         default:
