@@ -15,8 +15,6 @@
 - Use UPPER_SNAKE_CASE for module-level constants.
 - Prefer an options object over positional parameters for optional settings, especially boolean flags.
 - Always use curly braces for conditional statements and loops, with the body on separate lines, even for a single statement.
-- Insert a blank line before a return statement unless it is
-  the first statement in its block.
 
 ### TypeScript
 
