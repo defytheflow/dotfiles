@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 
 import { CONFIGS, configIssues, type Config } from "../configs";
@@ -10,36 +10,31 @@ type DoctorOptions = {
   configs?: Record<string, Config>;
 };
 
+const EXCLUDED_FILES = new Set([".gitignore", ".prettierrc.js", "shell/zsh/.zprofile"]);
+
 export function doctor(options: DoctorOptions = {}): string[] {
   const { root = join(__dirname, "../.."), configs = CONFIGS } = options;
   const issues = [...configIssues(configs), ...providerIssues()];
   issues.push(...resolveConfigs(configs, { root }).issues);
 
-  const sources = Object.values(configs).flatMap(config => config.sources);
-
-  function checkDirectory(directory: string) {
-    for (const entry of readdirSync(join(root, directory), { withFileTypes: true })) {
-      if (entry.name === ".DS_Store") {
-        continue;
-      }
-
-      const path = `${directory}/${entry.name}`;
-      // A registered directory already covers everything inside it.
-      if (sources.includes(path)) {
-        continue;
-      }
-
-      if (entry.isDirectory() && sources.some(source => source.startsWith(path + "/"))) {
-        checkDirectory(path);
-      } else {
-        issues.push(`Unregistered configuration: ${path}`);
-      }
-    }
+  const args = ["ls-files", "--cached", "--others", "--exclude-standard", "-z", "--", "."];
+  const files = spawnSync("git", args, { cwd: root, encoding: "utf8" });
+  if (files.error || files.status !== 0) {
+    const reason = files.error?.message ?? files.stderr.trim();
+    issues.push(`Cannot check repository coverage with git ls-files: ${reason}`);
+    return issues;
   }
 
-  for (const directory of ["home", "xdg_config"]) {
-    if (existsSync(join(root, directory))) {
-      checkDirectory(directory);
+  const sources = Object.values(configs).flatMap(config => config.sources);
+
+  for (const path of files.stdout.split("\0")) {
+    if (!path || path.startsWith("install/") || EXCLUDED_FILES.has(path)) {
+      continue;
+    }
+
+    // A linked directory covers all files beneath it.
+    if (!sources.some(source => path === source || path.startsWith(source + "/"))) {
+      issues.push(`Unregistered configuration: ${path}`);
     }
   }
 

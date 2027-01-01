@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import {
   existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync,
   realpathSync, rmSync, symlinkSync, writeFileSync,
@@ -71,6 +71,7 @@ test("doctor reports category and platform typos even on a different platform", 
   const root = mkdtempSync(join(tmpdir(), "dots-typos-"));
 
   try {
+    execFileSync("git", ["init", "-q"], { cwd: root });
     mkdirSync(join(root, "home"));
     writeFileSync(join(root, "home/example"), "");
 
@@ -109,12 +110,14 @@ test("doctor reports missing and unregistered sources and respects managed direc
   const root = mkdtempSync(join(tmpdir(), "dots-doctor-"));
 
   try {
+    execFileSync("git", ["init", "-q"], { cwd: root });
     mkdirSync(join(root, "home"));
     writeFileSync(join(root, "home/.psqlrc"), "");
 
     mkdirSync(join(root, "xdg_config/nvim"), { recursive: true });
     writeFileSync(join(root, "xdg_config/nvim/init.lua"), "");
     mkdirSync(join(root, "xdg_config/btop"));
+    writeFileSync(join(root, "xdg_config/btop/btop.conf"), "");
 
     const issues = doctor({
       root,
@@ -126,7 +129,40 @@ test("doctor reports missing and unregistered sources and respects managed direc
     assert.deepEqual(issues, [
       "Missing source: home/.inputrc",
       "Unregistered configuration: home/.psqlrc",
-      "Unregistered configuration: xdg_config/btop",
+      "Unregistered configuration: xdg_config/btop/btop.conf",
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("doctor covers tracked and new files throughout the repository and honors Git ignores", () => {
+  const root = mkdtempSync(join(tmpdir(), "dots-coverage-"));
+
+  try {
+    execFileSync("git", ["init", "-q"], { cwd: root });
+
+    mkdirSync(join(root, "shell/zsh"), { recursive: true });
+    mkdirSync(join(root, "install"));
+    mkdirSync(join(root, "new tool"));
+
+    for (const path of [".prettierrc.js", "install/tool.ts", "shell/zsh/.zprofile", "tracked.conf"]) {
+      writeFileSync(join(root, path), "");
+    }
+
+    execFileSync("git", ["add", "-f", "."], { cwd: root });
+
+    // A new ignore rule does not remove a tracked file from the inventory.
+    writeFileSync(join(root, ".gitignore"), "*.conf\n!public.conf\n");
+    writeFileSync(join(root, "new tool/private.conf"), "");
+    writeFileSync(join(root, "new tool/public.conf"), "");
+    writeFileSync(join(root, ".newrc"), "");
+
+    const issues = doctor({ root, configs: {} });
+    assert.deepEqual(issues.sort(), [
+      "Unregistered configuration: .newrc",
+      "Unregistered configuration: new tool/public.conf",
+      "Unregistered configuration: tracked.conf",
     ]);
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -137,6 +173,7 @@ test("doctor catches unsafe sources and overlapping or unmapped destinations", (
   const root = mkdtempSync(join(tmpdir(), "dots-invalid-configs-"));
 
   try {
+    execFileSync("git", ["init", "-q"], { cwd: root });
     mkdirSync(join(root, "home/example"), { recursive: true });
     writeFileSync(join(root, "home/example/settings"), "");
     writeFileSync(join(root, "unknown"), "");
@@ -412,7 +449,9 @@ test("previews and unsupported commands leave the home directory unchanged", () 
     assert.equal(run("list", "--yes").status, 1);
 
     assert.equal(run("doctor", "--yes").status, 1);
-    run("doctor");
+    const failedCheck = cli(home, { path: home })("doctor");
+    assert.equal(failedCheck.status, 1);
+    assert.match(failedCheck.stderr, /Cannot check repository coverage/);
 
     const all = run("link", "--all", "--dry-run");
     assert.equal(all.status, 0);

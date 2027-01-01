@@ -63,9 +63,16 @@ the affected entry and accepted values. Fix configuration errors before using
 `list configs` or `link`, and provider errors before using `list packages` or
 `install`. These checks apply even with `--yes`.
 
-It also checks for empty entries, missing files, unsafe paths and overlapping
-or unmapped destinations on the current platform. It also reports unregistered
-entries under `home/` and `xdg_config/`. It exits with status 1 for issues.
+It checks for empty entries, missing files, unsafe paths and overlapping
+or unmapped destinations on the current platform. It exits with status 1
+for issues, including when Git cannot check the repository.
+
+`doctor` needs Git and a working checkout. It uses `git ls-files` to check all
+tracked files and new files outside Git's ignore rules. Already tracked files
+remain visible even if a later `.gitignore` rule matches them. Empty directories
+are not checked. The only inventory exclusions are `install/`, `.gitignore`,
+`.prettierrc.js` and the legacy `shell/zsh/.zprofile`.
+
 `link` checks the selected entries before creating any links.
 
 Prefer individual files when an app stores private data beside its settings.
