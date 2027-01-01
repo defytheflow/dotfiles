@@ -1,7 +1,7 @@
 import { parseArgs } from "node:util";
 
 import { doctor } from "./commands/doctor";
-import { previewInstall } from "./commands/install";
+import { install } from "./commands/install";
 import { link } from "./commands/link";
 import { listConfigs, listPackages } from "./commands/list";
 
@@ -14,13 +14,12 @@ Requires Bun. No package installation is needed to run this CLI.
 Commands:
   list [configs]                 Show configurations by category
   list packages                  Show installed and missing tools by group
-  install --dry-run <packages...> Preview packages by name, --group or --all
+  install <packages...>          Install missing packages by name, --group or --all
   doctor                         Check the configuration inventory
   link <configs...>              Create missing links after confirmation
   link --all                     Link applicable non-legacy configs except Zsh
 
 Planned commands:
-  install                        Apply a package installation plan
   shell                          Configure shell startup
   setup                          Set up the essentials
 
@@ -60,13 +59,11 @@ async function main(args: string[]) {
   }
 
   if (command === "install") {
-    if (!values["dry-run"]) {
-      throw new Error("Package installation is not implemented yet. Use install --dry-run.");
-    }
-
-    return previewInstall(targets, {
+    return install(targets, {
       all: values.all,
+      dryRun: values["dry-run"],
       groups: values.group,
+      yes: values.yes,
       verbose: values.verbose,
     });
   }

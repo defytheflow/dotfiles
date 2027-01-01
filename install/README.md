@@ -58,7 +58,7 @@ that was missing. “Install via” shows the planned provider for a fresh insta
 
 Listing does not run the tools, check versions or install anything.
 
-## Previewing package installation
+## Installing packages
 
 ```sh
 bun install/install.ts install --dry-run httpie ripgrep
@@ -71,10 +71,16 @@ Choose package names, one or more groups, or all groups including optional ones.
 Use the names from `list packages`. Repeated selections appear once, in inventory
 order. Add `-v` to see the paths of skipped tools.
 
-The preview prints the proposed command for each missing tool. It assumes the
-required package managers are available and only includes the selected tools.
-It never runs those commands, even with `--yes`. For now, `install` requires
-`--dry-run` (`-n`).
+Drop `-n` or `--dry-run` to review the plan and confirm once. Press Enter to
+cancel. Use `--yes` (`-y`) to approve the plan without an interactive prompt.
+A dry run always takes precedence over `--yes`.
+
+Only selected tools are requested. Their package managers must be available
+when needed and may install dependencies. The installer skips commands already
+on `PATH` and checks again after each installation. If a command fails or the
+tool is still missing, the installer stops. Earlier installations remain in
+place. Check your `PATH` before retrying, especially for Homebrew database
+clients and Go tools.
 
 ## Creating links
 

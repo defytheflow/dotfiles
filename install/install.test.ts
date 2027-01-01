@@ -252,8 +252,51 @@ test("install rejects invalid selections before printing any plan", () => {
       assert.equal(result.stdout, "");
     }
 
-    assert.equal(run("install", "--yes", "httpie").status, 1);
+    assert.match(run("install", "--yes", "httpie").stderr, /Cannot run brew/);
     assert.deepEqual(readdirSync(home), []);
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test("install requires approval, verifies commands and skips tools already provided", () => {
+  const home = mkdtempSync(join(tmpdir(), "dots-apply-packages-"));
+  const bin = join(home, "bin");
+  const run = cli(home, { path: bin });
+
+  try {
+    mkdirSync(bin);
+    writeFileSync(join(bin, "brew"), `#!/bin/sh
+echo "$@" >> "$HOME/calls"
+case "$2" in
+  httpie) /bin/ln -s brew "$HOME/bin/http" ;;
+  bat) /bin/ln -s brew "$HOME/bin/bat" && /bin/ln -s brew "$HOME/bin/rg" ;;
+  fd) exit 7 ;;
+esac
+`, { mode: 0o755 });
+
+    const unattended = run("install", "httpie");
+    assert.equal(unattended.status, 1);
+    assert.match(unattended.stderr, /--yes/);
+    assert.equal(existsSync(join(home, "calls")), false);
+
+    const first = run("install", "--yes", "bat", "ripgrep", "httpie");
+    assert.equal(first.status, 0, first.stderr);
+    assert.match(first.stdout, /✓ installed +httpie/);
+
+    const repeat = run("install", "bat", "ripgrep", "httpie");
+    assert.equal(repeat.status, 0, repeat.stderr);
+    assert.match(repeat.stdout, /Install 0 · Skip 3/);
+    assert.equal(readFileSync(join(home, "calls"), "utf8"), "install bat\ninstall httpie\n");
+
+    const failed = run("install", "-y", "fd", "jq");
+    assert.equal(failed.status, 1);
+    assert.match(failed.stderr, /Failed to install fd/);
+
+    const missing = run("install", "-y", "fzf");
+    assert.equal(missing.status, 1);
+    assert.match(missing.stderr, /fzf is missing from PATH/);
+    assert.doesNotMatch(readFileSync(join(home, "calls"), "utf8"), /install jq/);
   } finally {
     rmSync(home, { recursive: true, force: true });
   }
@@ -313,11 +356,9 @@ test("previews and unsupported commands leave the home directory unchanged", () 
 
     assert.equal(run("link", "-n", "--all", "git").status, 1);
 
-    for (const args of [["setup", "-y"], ["install", "--group", "python"]]) {
-      const result = run(...args);
-      assert.equal(result.status, 1);
-      assert.match(result.stderr, /not implemented/);
-    }
+    const setup = run("setup", "-y");
+    assert.equal(setup.status, 1);
+    assert.match(setup.stderr, /not implemented/);
 
     for (const args of [["typo"], ["--unknown"], ["install", "--group"], ["--yes"]]) {
       const result = run(...args);
