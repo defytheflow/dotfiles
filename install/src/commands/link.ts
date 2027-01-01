@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync, symlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-import { CONFIGS, REPO_ROOT } from "../configs";
-import { getDestinationStatus, resolveConfigs } from "../destinations";
+import { CONFIGS, REPO_ROOT } from "../configs/inventory";
+import { getDestinationStatus, resolveConfigs } from "../configs/destinations";
 import { confirm } from "../utils/confirm";
 import { style } from "../utils/style";
 

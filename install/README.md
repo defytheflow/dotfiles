@@ -70,8 +70,8 @@ Both private files stay outside the checkout. Interactive settings live in
 
 For a file at `~/.config/example/settings.toml`, put the shareable copy in
 `xdg_config/example/settings.toml` and add one entry to `CONFIGS` in
-[src/configs.ts](src/configs.ts). Use `home/` for files directly under your home
-directory. Custom destination roots also live in `configs.ts`.
+[src/configs/inventory.ts](src/configs/inventory.ts). Use `home/` for files directly under your home
+directory. Custom destination roots live in the same inventory.
 
 ```ts
 example: { category: "optional", sources: ["xdg_config/example/settings.toml"] },
@@ -119,7 +119,7 @@ that was missing. “Install via” shows the planned provider for a fresh insta
 
 Listing does not run the tools, check versions or install anything.
 
-To add a tool, edit [src/packages.ts](src/packages.ts) under its group and provider.
+To add a tool, edit [src/packages/inventory.ts](src/packages/inventory.ts) under its group and provider.
 Use a name like `"bat"` when the executable matches, or
 `{ name: "ripgrep", command: "rg" }` when it differs. For `go install`, include
 the module path, for example `{ name: "gopls", module: "golang.org/x/tools/gopls" }`.

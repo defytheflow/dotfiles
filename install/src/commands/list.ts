@@ -1,9 +1,9 @@
 import { join } from "node:path";
 
-import { CATEGORIES, CONFIGS, getDestinationFor, PLATFORMS, REPO_ROOT } from "../configs";
-import { getDestinationStatus } from "../destinations";
-import { detectPackage } from "../detect";
-import { PACKAGE_GROUPS, getPackagesIn } from "../packages";
+import { CATEGORIES, CONFIGS, getDestinationFor, PLATFORMS, REPO_ROOT } from "../configs/inventory";
+import { getDestinationStatus } from "../configs/destinations";
+import { detectPackage } from "../packages/detect";
+import { PACKAGE_GROUPS, getPackagesIn } from "../packages/inventory";
 import { style } from "../utils/style";
 
 type ListOptions = {

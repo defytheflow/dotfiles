@@ -1,8 +1,8 @@
 import { spawnSync } from "node:child_process";
 
-import { CONFIGS, getConfigIssues, REPO_ROOT, type Config } from "../configs";
-import { resolveConfigs } from "../destinations";
-import { getProviderIssues } from "../packages";
+import { CONFIGS, getConfigIssues, REPO_ROOT, type Config } from "../configs/inventory";
+import { resolveConfigs } from "../configs/destinations";
+import { getProviderIssues } from "../packages/inventory";
 
 type DoctorOptions = {
     root?: string;

@@ -2,7 +2,7 @@ import { readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
-export const REPO_ROOT = join(__dirname, "../..");
+export const REPO_ROOT = join(__dirname, "../../..");
 export const CATEGORIES = ["essential", "optional", "legacy"] as const;
 export const PLATFORMS = { darwin: "macOS", linux: "Linux", win32: "Windows" };
 

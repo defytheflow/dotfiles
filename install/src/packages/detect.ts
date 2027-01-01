@@ -1,7 +1,7 @@
 import { accessSync, constants, statSync } from "node:fs";
 import { delimiter, resolve } from "node:path";
 
-import type { Package } from "./packages";
+import type { Package } from "./inventory";
 
 export function detectPackage(pkg: Package): { command: string; path?: string } {
     const command = pkg.command ?? pkg.name;

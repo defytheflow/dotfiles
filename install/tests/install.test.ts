@@ -9,10 +9,10 @@ import { delimiter, join } from "node:path";
 import { PassThrough } from "node:stream";
 import { test } from "node:test";
 
-import { CONFIGS, filesIn } from "../src/configs";
+import { CONFIGS, filesIn } from "../src/configs/inventory";
 import { doctor } from "../src/commands/doctor";
-import { getDestinationStatus } from "../src/destinations";
-import { PACKAGE_GROUPS, getPackagesIn, getProviderIssues } from "../src/packages";
+import { getDestinationStatus } from "../src/configs/destinations";
+import { PACKAGE_GROUPS, getPackagesIn, getProviderIssues } from "../src/packages/inventory";
 import { confirm } from "../src/utils/confirm";
 
 const PACKAGE_COUNT = Object.values(PACKAGE_GROUPS).flatMap(getPackagesIn).length;

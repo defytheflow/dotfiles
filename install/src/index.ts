@@ -5,8 +5,8 @@ import { install } from "./commands/install";
 import { link } from "./commands/link";
 import { listConfigs, listPackages } from "./commands/list";
 
-import { getConfigIssues } from "./configs";
-import { getProviderIssues } from "./packages";
+import { getConfigIssues } from "./configs/inventory";
+import { getProviderIssues } from "./packages/inventory";
 
 const COMMANDS = ["list", "link", "install", "shell", "setup", "doctor"];
 

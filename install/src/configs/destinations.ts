@@ -2,7 +2,7 @@ import { existsSync, lstatSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, sep } from "node:path";
 
-import { getDestinationFor, REPO_ROOT, type Config } from "./configs";
+import { getDestinationFor, REPO_ROOT, type Config } from "./inventory";
 
 const HOME = homedir();
 

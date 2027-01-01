@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 
-import { detectPackage } from "../detect";
-import { INSTALL_COMMANDS, PACKAGE_GROUPS, getPackagesIn, type Package } from "../packages";
+import { detectPackage } from "../packages/detect";
+import { INSTALL_COMMANDS, PACKAGE_GROUPS, getPackagesIn, type Package } from "../packages/inventory";
 import { confirm } from "../utils/confirm";
 import { style } from "../utils/style";
 
