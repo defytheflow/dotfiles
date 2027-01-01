@@ -4,19 +4,6 @@ import { CONFIGS } from "../configs";
 import { destinationFor, destinationStatus } from "../destinations";
 import { style } from "../utils/style";
 
-function formatStatus(status: string) {
-  switch (status) {
-    case "linked":
-      return style("green", "✓ linked");
-    case "missing":
-      return style("yellow", "○ missing");
-    case "conflict":
-      return style("red", "! conflict");
-    default:
-      return style("dim", status);
-  }
-}
-
 type ListOptions = {
   verbose?: boolean;
 };
@@ -72,5 +59,18 @@ export function list(options: ListOptions = {}) {
     }
 
     console.log();
+  }
+}
+
+function formatStatus(status: string) {
+  switch (status) {
+    case "linked":
+      return style("green", "✓ linked");
+    case "missing":
+      return style("yellow", "○ missing");
+    case "conflict":
+      return style("red", "! conflict");
+    default:
+      return style("dim", status);
   }
 }
