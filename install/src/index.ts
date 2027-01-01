@@ -3,8 +3,27 @@ import { parseArgs } from "node:util";
 import { install } from "./commands/install";
 import { link } from "./commands/link";
 
+const HELP = `Usage: bun dots <command> [options]
+
+  install [package ...]  Install selected Homebrew packages after confirmation.
+                         Omit package names to install the default set.
+
+  -h, --help             Show this help message.`;
+
 async function main(args: string[]) {
-    const { positionals } = parseArgs({ args, allowPositionals: true });
+    const { values, positionals } = parseArgs({
+        args,
+        allowPositionals: true,
+        options: {
+            help: { type: "boolean", short: "h" },
+        },
+    });
+
+    if (args.length === 0 || values.help) {
+        console.log(HELP);
+        return;
+    }
+
     const [command, ...targets] = positionals;
 
     switch (command) {
@@ -17,8 +36,7 @@ async function main(args: string[]) {
             break;
 
         default:
-            console.error("Usage: bun dots install [package ...]");
-            console.error("       bun dots link [config ...]");
+            console.error(HELP);
             process.exitCode = 1;
     }
 }
