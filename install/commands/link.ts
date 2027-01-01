@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync, symlinkSync } from "node:fs";
-import { dirname, isAbsolute, join } from "node:path";
+import { dirname, join } from "node:path";
 
 import { CONFIGS } from "../configs";
-import { destinationFor, destinationStatus } from "../destinations";
+import { destinationStatus, resolveConfigs } from "../destinations";
 import { confirm } from "../utils/confirm";
 import { style } from "../utils/style";
 
@@ -61,13 +61,34 @@ function previewLinks(names: string[], options: LinkOptions) {
 
   if (all) {
     names = Object.keys(CONFIGS).filter(name => {
-      const { category, platform } = CONFIGS[name];
-      return name !== "zsh" && category !== "legacy" && (!platform || platform === process.platform);
+      const { category, platform, shell } = CONFIGS[name];
+      return !shell && category !== "legacy" && (!platform || platform === process.platform);
     });
   }
 
   if (!names.length) {
     throw new Error("Choose configurations from list or use --all.");
+  }
+
+  for (const name of new Set(names)) {
+    if (!Object.hasOwn(CONFIGS, name)) {
+      throw new Error(`Unknown configuration: ${name}`);
+    }
+
+    if (CONFIGS[name].shell) {
+      throw new Error(`${name} is handled separately by the planned shell command.`);
+    }
+
+    const { platform } = CONFIGS[name];
+    if (platform && platform !== process.platform) {
+      throw new Error(`${name} requires ${platform}.`);
+    }
+  }
+
+  const selected = Object.fromEntries(names.map(name => [name, CONFIGS[name]]));
+  const { links, issues } = resolveConfigs(selected);
+  if (issues.length) {
+    throw new Error(issues.join("\n"));
   }
 
   const actions = {
@@ -80,45 +101,17 @@ function previewLinks(names: string[], options: LinkOptions) {
   const lines: string[] = [];
   const pending: { source: string; target: string }[] = [];
 
-  for (const name of new Set(names)) {
-    if (!Object.hasOwn(CONFIGS, name)) {
-      throw new Error(`Unknown configuration: ${name}`);
+  for (const { source, target } of links) {
+    const absolute = join(__dirname, "../..", source);
+    const status = destinationStatus(absolute, target);
+    counts[status]++;
+
+    if (status === "missing") {
+      pending.push({ source: absolute, target });
     }
 
-    if (name === "zsh") {
-      throw new Error("Zsh is handled separately by the planned shell command.");
-    }
-
-    const { sources, platform } = CONFIGS[name];
-    if (platform && platform !== process.platform) {
-      throw new Error(`${name} requires ${platform}.`);
-    }
-
-    if (!sources.length) {
-      throw new Error(`No sources found for ${name}.`);
-    }
-
-    for (const source of sources) {
-      const absolute = join(__dirname, "../..", source);
-      if (!existsSync(absolute)) {
-        throw new Error(`Missing source: ${source}`);
-      }
-
-      const target = destinationFor(source);
-      if (!target || !isAbsolute(target)) {
-        throw new Error(`No absolute destination for ${source}.`);
-      }
-
-      const status = destinationStatus(absolute, target);
-      counts[status]++;
-
-      if (status === "missing") {
-        pending.push({ source: absolute, target });
-      }
-
-      const paths = verbose || status === "missing" ? `${source} → ${target}` : target;
-      lines.push(`  ${actions[status]}  ${paths}`);
-    }
+    const paths = verbose || status === "missing" ? `${source} → ${target}` : target;
+    lines.push(`  ${actions[status]}  ${paths}`);
   }
 
   console.log(style("bold", dryRun ? "Dry run — no changes" : "Proposed links"));

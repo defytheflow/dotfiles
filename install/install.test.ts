@@ -78,12 +78,47 @@ test("doctor reports missing and unregistered sources and respects managed direc
     writeFileSync(join(root, "xdg_config/nvim/init.lua"), "");
     mkdirSync(join(root, "xdg_config/btop"));
 
-    const issues = doctor({ root, sources: ["home/.inputrc", "xdg_config/nvim"] });
+    const issues = doctor({
+      root,
+      configs: {
+        inputrc: { category: "essential", sources: ["home/.inputrc"] },
+        nvim: { category: "essential", sources: ["xdg_config/nvim"] },
+      },
+    });
     assert.deepEqual(issues, [
       "Missing source: home/.inputrc",
       "Unregistered configuration: home/.psqlrc",
       "Unregistered configuration: xdg_config/btop",
     ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("doctor catches unsafe sources and overlapping or unmapped destinations", () => {
+  const root = mkdtempSync(join(tmpdir(), "dots-invalid-configs-"));
+
+  try {
+    mkdirSync(join(root, "home/example"), { recursive: true });
+    writeFileSync(join(root, "home/example/settings"), "");
+    writeFileSync(join(root, "unknown"), "");
+    symlinkSync(tmpdir(), join(root, "home/outside"));
+
+    const issues = doctor({
+      root,
+      configs: {
+        empty: { category: "optional", sources: [] },
+        example: { category: "optional", sources: ["home/example"] },
+        duplicate: { category: "optional", sources: ["home/example", "home/example/settings"] },
+        invalid: { category: "optional", sources: ["home/../unknown", "home/outside", "unknown"] },
+      },
+    });
+
+    assert.ok(issues.includes("No sources found for empty."));
+    assert.equal(issues.filter(issue => issue.startsWith("Overlapping destinations")).length, 2);
+    assert.ok(issues.includes("Invalid source path: home/../unknown"));
+    assert.ok(issues.includes("Source outside repository: home/outside"));
+    assert.ok(issues.includes("No absolute destination for unknown."));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

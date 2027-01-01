@@ -1,7 +1,7 @@
 import { join } from "node:path";
 
-import { CONFIGS } from "../configs";
-import { destinationFor, destinationStatus } from "../destinations";
+import { CONFIGS, destinationFor } from "../configs";
+import { destinationStatus } from "../destinations";
 import { detectPackage } from "../detect";
 import { PACKAGE_GROUPS, packagesIn } from "../packages";
 import { style } from "../utils/style";
@@ -43,7 +43,7 @@ export function listConfigs(options: ListOptions = {}): void {
         const target = destinationFor(source);
         const status = target
           ? destinationStatus(join(__dirname, "../..", source), target)
-          : name === "zsh" ? "shell command" : "unmapped";
+          : config.shell ? "shell command" : "unmapped";
 
         return { source, target, status };
       });

@@ -1,16 +1,35 @@
 import { readdirSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 
-type Config = {
+export type Config = {
   category: "essential" | "optional" | "legacy";
   sources: string[];
+  shell?: boolean;
   platform?: "darwin" | "linux" | "win32";
 };
+
+const HOME = homedir();
+const XDG = process.env.XDG_CONFIG_HOME || join(HOME, ".config");
+
+const ROOTS: Record<string, string> = {
+  home: HOME,
+  xdg_config: XDG,
+  codex: process.env.CODEX_HOME || join(HOME, ".codex"),
+};
+
+if (process.platform === "darwin") {
+  ROOTS.vscode = join(HOME, "Library/Application Support/Code/User");
+  ROOTS.xcode = join(HOME, "Library/Developer/Xcode/UserData/FontAndColorThemes");
+} else if (process.platform === "linux") {
+  ROOTS.vscode = join(XDG, "Code/User");
+}
 
 // Paths are relative to the repository root. Each name is one selectable item.
 export const CONFIGS: Record<string, Config> = {
   // Essentials for setup.
   zsh: {
+    shell: true,
     category: "essential",
     sources: ["shell/zsh/.zshenv", "shell/zsh/.zshrc", "shell/aliases", "shell/functions"],
   },
@@ -64,6 +83,21 @@ export const CONFIGS: Record<string, Config> = {
     platform: "win32",
   },
 };
+
+export function destinationFor(source: string): string | undefined {
+  if (source === ".profile") {
+    return join(HOME, ".profile");
+  }
+
+  if (source === "shell/bash/.bashrc") {
+    return join(HOME, ".bashrc");
+  }
+
+  const [directory, ...parts] = source.split("/");
+  const root = Object.hasOwn(ROOTS, directory) ? ROOTS[directory] : undefined;
+
+  return root && parts.length ? join(root, ...parts) : undefined;
+}
 
 // Keep private files outside these directories. All visible files and links are included.
 export function filesIn(directory: string, options: { root?: string } = {}): string[] {

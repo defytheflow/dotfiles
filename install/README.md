@@ -40,10 +40,33 @@ A configuration with several files may show multiple statuses. Use `-v` to see w
 - Optional items are intended for `--all` on supported platforms.
 - Legacy items will always require explicit selection.
 
-`doctor` reports missing sources and unregistered entries under the repository's
-`home/` and `xdg_config/`. Registered directories cover their entire contents.
-It exits with status 1 for issues and makes no changes. Checks for installed
-symlinks and packages are still planned.
+## Adding a configuration
+
+For a file at `~/.config/example/settings.toml`, put the shareable copy in
+`xdg_config/example/settings.toml` and add one entry to `CONFIGS` in
+[configs.ts](configs.ts). Use `home/` for files directly under your home
+directory. Custom destination roots also live in `configs.ts`.
+
+```ts
+example: { category: "optional", sources: ["xdg_config/example/settings.toml"] },
+```
+
+Check the inventory and the proposed destination before linking anything.
+
+```sh
+bun install/install.ts doctor
+bun install/install.ts link -nv example
+```
+
+`doctor` checks for empty entries, missing files, unsafe paths and overlapping
+or unmapped destinations on the current platform. It also reports unregistered
+entries under `home/` and `xdg_config/`. It exits with status 1 for issues.
+`link` checks the selected entries before creating any links.
+
+Prefer individual files when an app stores private data beside its settings.
+A registered directory links the whole directory, including future files.
+The Codex and VS Code snippet lists include visible files automatically.
+Keep secrets out of the repository.
 
 ## Package inventory
 

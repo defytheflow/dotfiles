@@ -1,26 +1,18 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
-import { CONFIGS } from "../configs";
+import { CONFIGS, type Config } from "../configs";
+import { resolveConfigs } from "../destinations";
 
 type DoctorOptions = {
   root?: string;
-  sources?: string[];
+  configs?: Record<string, Config>;
 };
 
 export function doctor(options: DoctorOptions = {}): string[] {
-  const {
-    root = join(__dirname, "../.."),
-    sources = Object.values(CONFIGS).flatMap(config => config.sources),
-  } = options;
-
-  const issues: string[] = [];
-
-  for (const source of sources) {
-    if (!existsSync(join(root, source))) {
-      issues.push(`Missing source: ${source}`);
-    }
-  }
+  const { root = join(__dirname, "../.."), configs = CONFIGS } = options;
+  const { issues } = resolveConfigs(configs, { root });
+  const sources = Object.values(configs).flatMap(config => config.sources);
 
   function checkDirectory(directory: string) {
     for (const entry of readdirSync(join(root, directory), { withFileTypes: true })) {

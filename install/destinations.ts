@@ -1,36 +1,67 @@
-import { lstatSync, realpathSync } from "node:fs";
+import { existsSync, lstatSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, isAbsolute, join, sep } from "node:path";
+
+import { destinationFor, type Config } from "./configs";
 
 const HOME = homedir();
-const XDG = process.env.XDG_CONFIG_HOME || join(HOME, ".config");
+const ROOT = join(__dirname, "..");
 
-const ROOTS: Record<string, string> = {
-  home: HOME,
-  xdg_config: XDG,
-  codex: process.env.CODEX_HOME || join(HOME, ".codex"),
-};
+type Link = { source: string; target: string };
 
-if (process.platform === "darwin") {
-  ROOTS.vscode = join(HOME, "Library/Application Support/Code/User");
-  ROOTS.xcode = join(HOME, "Library/Developer/Xcode/UserData/FontAndColorThemes");
-} else if (process.platform === "linux") {
-  ROOTS.vscode = join(XDG, "Code/User");
-}
+export function resolveConfigs(
+  configs: Record<string, Config>,
+  options: { root?: string } = {},
+): { links: Link[]; issues: string[] } {
+  const root = realpathSync(options.root ?? ROOT);
+  const links: Link[] = [];
+  const issues: string[] = [];
 
-export function destinationFor(source: string): string | undefined {
-  if (source === ".profile") {
-    return join(HOME, ".profile");
+  for (const [name, config] of Object.entries(configs)) {
+    if (!config.sources.length) {
+      issues.push(`No sources found for ${name}.`);
+    }
+
+    for (const source of config.sources) {
+      if (source.split("/").some(part => !part || part === "." || part === "..")) {
+        issues.push(`Invalid source path: ${source}`);
+        continue;
+      }
+
+      const absolute = join(root, source);
+      if (!existsSync(absolute)) {
+        issues.push(`Missing source: ${source}`);
+        continue;
+      }
+
+      if (!realpathSync(absolute).startsWith(root + sep)) {
+        issues.push(`Source outside repository: ${source}`);
+        continue;
+      }
+
+      if (config.shell || (config.platform && config.platform !== process.platform)) {
+        continue;
+      }
+
+      const target = destinationFor(source);
+      if (!target || !isAbsolute(target)) {
+        issues.push(`No absolute destination for ${source}.`);
+        continue;
+      }
+
+      const overlap = links.find(link =>
+        link.target === target || link.target.startsWith(target + sep) || target.startsWith(link.target + sep)
+      );
+      if (overlap) {
+        issues.push(`Overlapping destinations for ${overlap.source} and ${source}: ${target}`);
+        continue;
+      }
+
+      links.push({ source, target });
+    }
   }
 
-  if (source === "shell/bash/.bashrc") {
-    return join(HOME, ".bashrc");
-  }
-
-  const [directory, ...parts] = source.split("/");
-  const root = ROOTS[directory];
-
-  return root ? join(root, ...parts) : undefined;
+  return { links, issues };
 }
 
 export function destinationStatus(
