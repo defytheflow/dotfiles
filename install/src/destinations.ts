@@ -2,10 +2,9 @@ import { existsSync, lstatSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, sep } from "node:path";
 
-import { getDestinationFor, type Config } from "./configs";
+import { getDestinationFor, REPO_ROOT, type Config } from "./configs";
 
 const HOME = homedir();
-const ROOT = join(__dirname, "..");
 
 type Link = { source: string; target: string };
 
@@ -13,7 +12,7 @@ export function resolveConfigs(
     configs: Record<string, Config>,
     options: { root?: string } = {},
 ): { links: Link[]; issues: string[] } {
-    const root = realpathSync(options.root ?? ROOT);
+    const root = realpathSync(options.root ?? REPO_ROOT);
     const links: Link[] = [];
     const issues: string[] = [];
 

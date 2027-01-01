@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, symlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-import { CONFIGS } from "../configs";
+import { CONFIGS, REPO_ROOT } from "../configs";
 import { getDestinationStatus, resolveConfigs } from "../destinations";
 import { confirm } from "../utils/confirm";
 import { style } from "../utils/style";
@@ -102,7 +102,7 @@ function previewLinks(names: string[], options: LinkOptions) {
     const pending: { source: string; target: string }[] = [];
 
     for (const { source, target } of links) {
-        const absolute = join(__dirname, "../..", source);
+        const absolute = join(REPO_ROOT, source);
         const status = getDestinationStatus(absolute, target);
         counts[status]++;
 

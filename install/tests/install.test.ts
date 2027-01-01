@@ -9,11 +9,11 @@ import { delimiter, join } from "node:path";
 import { PassThrough } from "node:stream";
 import { test } from "node:test";
 
-import { CONFIGS, filesIn } from "./configs";
-import { doctor } from "./commands/doctor";
-import { getDestinationStatus } from "./destinations";
-import { PACKAGE_GROUPS, getPackagesIn, getProviderIssues } from "./packages";
-import { confirm } from "./utils/confirm";
+import { CONFIGS, filesIn } from "../src/configs";
+import { doctor } from "../src/commands/doctor";
+import { getDestinationStatus } from "../src/destinations";
+import { PACKAGE_GROUPS, getPackagesIn, getProviderIssues } from "../src/packages";
+import { confirm } from "../src/utils/confirm";
 
 const PACKAGE_COUNT = Object.values(PACKAGE_GROUPS).flatMap(getPackagesIn).length;
 
@@ -238,7 +238,7 @@ test("configuration sources exist and exclude the old profile and VS Code state"
         assert.ok(config.sources.length, name);
 
         for (const source of config.sources) {
-            assert.ok(existsSync(join(__dirname, "..", source)), source);
+            assert.ok(existsSync(join(__dirname, "../..", source)), source);
             assert.ok(!excluded.some(path => path === source || path.startsWith(source + "/")), source);
         }
     }
@@ -426,7 +426,7 @@ test("previews and unsupported commands leave the home directory unchanged", () 
 
         const help = run("--help");
         assert.equal(help.status, 0);
-        assert.match(help.stdout, /Usage: bun install\/install.ts/);
+        assert.match(help.stdout, /Usage: bun dots/);
         assert.match(help.stdout, /Requires Bun/);
 
         for (const args of [[], ["-h"], ["link", "--help"]]) {
@@ -488,7 +488,7 @@ test("previews and unsupported commands leave the home directory unchanged", () 
         assert.deepEqual(readdirSync(home), [".zprofile"]);
         assert.equal(readFileSync(profile, "utf8"), "keep me");
 
-        symlinkSync(join(__dirname, "../home/.inputrc"), join(home, ".inputrc"));
+        symlinkSync(join(__dirname, "../../home/.inputrc"), join(home, ".inputrc"));
         writeFileSync(join(home, ".myclirc"), "personal");
 
         const mixed = run("link", "-n", "inputrc", "mycli", "sqlite");
@@ -518,7 +518,7 @@ test("link --yes creates missing links once and preserves existing entries", () 
         assert.equal(first.status, 0, first.stderr);
 
         const target = join(home, "custom-config/tmux/tmux.conf");
-        assert.equal(readlinkSync(target), join(__dirname, "../xdg_config/tmux/tmux.conf"));
+        assert.equal(readlinkSync(target), join(__dirname, "../../xdg_config/tmux/tmux.conf"));
         const before = lstatSync(target);
 
         const repeat = run("link", ...names);
@@ -538,7 +538,7 @@ test("link --yes creates missing links once and preserves existing entries", () 
 
 function cli(home: string, options: { path?: string } = {}) {
     return function run(...args: string[]) {
-        return spawnSync(process.execPath, [join(__dirname, "install.ts"), ...args], {
+        return spawnSync(process.execPath, [join(__dirname, "../src/index.ts"), ...args], {
             encoding: "utf8",
             // Keep Bun's own transpiler cache out of the disposable home.
             env: {

@@ -1,4 +1,7 @@
 {
+	"scripts": {
+		"dots": "bun src/index.ts"
+	},
 	"devDependencies": {
 		"@types/node": "^20.8.0"
 	}

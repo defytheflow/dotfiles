@@ -1,6 +1,6 @@
 import { join } from "node:path";
 
-import { CATEGORIES, CONFIGS, getDestinationFor, PLATFORMS } from "../configs";
+import { CATEGORIES, CONFIGS, getDestinationFor, PLATFORMS, REPO_ROOT } from "../configs";
 import { getDestinationStatus } from "../destinations";
 import { detectPackage } from "../detect";
 import { PACKAGE_GROUPS, getPackagesIn } from "../packages";
@@ -41,7 +41,7 @@ export function listConfigs(options: ListOptions = {}): void {
             const entries = config.sources.map(source => {
                 const target = getDestinationFor(source);
                 const status = target
-                    ? getDestinationStatus(join(__dirname, "../..", source), target)
+                    ? getDestinationStatus(join(REPO_ROOT, source), target)
                     : config.shell ? "shell command" : "unmapped";
 
                 return { source, target, status };

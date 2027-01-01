@@ -1,7 +1,6 @@
 import { spawnSync } from "node:child_process";
-import { join } from "node:path";
 
-import { CONFIGS, getConfigIssues, type Config } from "../configs";
+import { CONFIGS, getConfigIssues, REPO_ROOT, type Config } from "../configs";
 import { resolveConfigs } from "../destinations";
 import { getProviderIssues } from "../packages";
 
@@ -14,7 +13,7 @@ const EXCLUDED_DIRECTORIES = ["install/", "legacy/install/"];
 const EXCLUDED_FILES = new Set([".gitignore", ".prettierrc.js", "shell/zsh/.zprofile"]);
 
 export function doctor(options: DoctorOptions = {}): string[] {
-    const { root = join(__dirname, "../.."), configs = CONFIGS } = options;
+    const { root = REPO_ROOT, configs = CONFIGS } = options;
     const issues = [...getConfigIssues(configs), ...getProviderIssues()];
     issues.push(...resolveConfigs(configs, { root }).issues);
 

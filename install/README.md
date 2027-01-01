@@ -6,19 +6,24 @@ need a separate Node.js installation or TypeScript compiler.
 
 Tested with Bun 1.4.5 on macOS. Earlier versions have not been tested.
 
-From the repository root, run
+From the repository root, enter the installer directory once. The examples below
+use the `dots` script in [package.json](package.json), which runs [src/index.ts](src/index.ts).
 
 ```sh
+cd install
 bun --version
-bun install/install.ts --help
-bun install/install.ts list
-bun install/install.ts list configs --verbose
-bun install/install.ts list packages
-bun install/install.ts list packages --verbose
-bun install/install.ts doctor
-bun install/install.ts link --dry-run git tmux
-bun install/install.ts link --dry-run --all
+bun dots --help
+bun dots list
+bun dots list configs --verbose
+bun dots list packages
+bun dots list packages --verbose
+bun dots doctor
+bun dots link --dry-run git tmux
+bun dots link --dry-run --all
 ```
+
+To stay at the repository root, use `bun run --cwd install dots doctor` or
+replace `doctor` with another command.
 
 `list` and `list configs` show the same inventory, including platform restrictions.
 Add `-v` to preview destination paths on this platform. The preview respects
@@ -65,7 +70,7 @@ Both private files stay outside the checkout. Interactive settings live in
 
 For a file at `~/.config/example/settings.toml`, put the shareable copy in
 `xdg_config/example/settings.toml` and add one entry to `CONFIGS` in
-[configs.ts](configs.ts). Use `home/` for files directly under your home
+[src/configs.ts](src/configs.ts). Use `home/` for files directly under your home
 directory. Custom destination roots also live in `configs.ts`.
 
 ```ts
@@ -75,8 +80,8 @@ example: { category: "optional", sources: ["xdg_config/example/settings.toml"] }
 Check the inventory and the proposed destination before linking anything.
 
 ```sh
-bun install/install.ts doctor
-bun install/install.ts link -nv example
+bun dots doctor
+bun dots link -nv example
 ```
 
 `doctor` reports invalid categories, platforms and package providers, including
@@ -114,7 +119,7 @@ that was missing. “Install via” shows the planned provider for a fresh insta
 
 Listing does not run the tools, check versions or install anything.
 
-To add a tool, edit [packages.ts](packages.ts) under its group and provider.
+To add a tool, edit [src/packages.ts](src/packages.ts) under its group and provider.
 Use a name like `"bat"` when the executable matches, or
 `{ name: "ripgrep", command: "rg" }` when it differs. For `go install`, include
 the module path, for example `{ name: "gopls", module: "golang.org/x/tools/gopls" }`.
@@ -123,10 +128,10 @@ Check the entry with `list packages -v` and `install -n <name>`.
 ## Installing packages
 
 ```sh
-bun install/install.ts install --dry-run httpie ripgrep
-bun install/install.ts install -n --group utilities
-bun install/install.ts install -n --group core --group editor
-bun install/install.ts install -n --all
+bun dots install --dry-run httpie ripgrep
+bun dots install -n --group utilities
+bun dots install -n --group core --group editor
+bun dots install -n --all
 ```
 
 Choose package names, one or more groups, or all groups including optional ones.
@@ -146,7 +151,7 @@ clients and Go tools.
 
 ## Creating links
 
-Run `bun install/install.ts link git tmux` to review the plan and confirm once.
+Run `bun dots link git tmux` to review the plan and confirm once.
 Press Enter to cancel. Use `--yes` (`-y`) to approve without a prompt, including
 in scripts. With `--dry-run` (`-n`), nothing changes even with `--yes`.
 
@@ -158,4 +163,4 @@ preserves conflicts, including broken links. It skips the prompt when nothing
 needs creating. If an error interrupts a run, completed links stay in place.
 You can rerun the same command.
 
-Run the CLI tests with `bun test install/install.test.ts`.
+Run the CLI tests with `bun test tests/`.

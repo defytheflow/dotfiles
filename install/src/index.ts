@@ -10,7 +10,7 @@ import { getProviderIssues } from "./packages";
 
 const COMMANDS = ["list", "link", "install", "shell", "setup", "doctor"];
 
-const HELP = `Usage: bun install/install.ts <command> [targets...] [options]
+const HELP = `Usage: bun dots <command> [targets...] [options]
 
 Requires Bun. No package installation is needed to run this CLI.
 
@@ -135,7 +135,7 @@ function checkInventory(issues: string[]) {
 
 main(process.argv.slice(2)).catch(error => {
     console.error(error instanceof Error ? error.message : error);
-    console.error("Run bun install/install.ts --help for usage.");
+    console.error("Run bun dots --help for usage.");
 
     process.exitCode = 1;
 });
