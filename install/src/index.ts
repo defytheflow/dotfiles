@@ -5,8 +5,8 @@ import { link } from "./commands/link";
 
 const HELP = `Usage: bun dots <command> [options]
 
-  install [package ...]  Install selected Homebrew packages after confirmation.
-                         Omit package names to install the default set.
+  install [package ...]  Install selected Homebrew, npm or pipx tools after confirmation.
+                         Omit package names for the default Homebrew set.
 
   -h, --help             Show this help message.`;
 

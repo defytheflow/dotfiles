@@ -11,3 +11,17 @@ export const BREW_PACKAGES = [
     "neovim",
     "tree-sitter-cli",
 ];
+
+export const NPM_PACKAGES = [
+    "@antfu/ni",
+    "npkill",
+    "pnpm",
+    "prettier",
+    "sql-formatter",
+];
+
+export const PIPX_PACKAGES = [
+    "black",
+    "flake8",
+    "isort",
+];
