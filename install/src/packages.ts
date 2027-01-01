@@ -26,6 +26,14 @@ export const PIPX_PACKAGES = [
     "isort",
 ];
 
+export const PACKAGE_COMMANDS: Record<string, string> = {
+    "git-delta": "delta",
+    "ripgrep": "rg",
+    "neovim": "nvim",
+    "tree-sitter-cli": "tree-sitter",
+    "@antfu/ni": "ni",
+};
+
 export const INSTALL_COMMANDS = {
     brew: ["brew", "install"],
     npm: ["npm", "install", "--global"],

@@ -1,6 +1,6 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 
-import { BREW_PACKAGES, INSTALL_COMMANDS, NPM_PACKAGES, PIPX_PACKAGES } from "../packages";
+import { BREW_PACKAGES, INSTALL_COMMANDS, NPM_PACKAGES, PACKAGE_COMMANDS, PIPX_PACKAGES } from "../packages";
 import { confirm } from "../utils/confirm";
 
 type Packages = {
@@ -60,13 +60,14 @@ function groupPackagesByManager(packages: string[]): Packages {
 }
 
 function detectMissingPackages(packages: Packages): Packages {
-    const brew = [...packages.brew];
-    const pipx = packages.pipx.filter((name) => !hasCommand(name));
+    const brew = packages.brew.filter(isPackageMissing);
+    const npm = packages.npm.filter(isPackageMissing);
+    const pipx = packages.pipx.filter(isPackageMissing);
+
     if (pipx.length > 0 && !hasCommand("pipx")) {
         brew.push("pipx");
     }
 
-    const npm = packages.npm.length > 0 ? getMissingNpmPackages(packages.npm) : [];
     return { brew, npm, pipx };
 }
 
@@ -88,15 +89,11 @@ function buildInstallCommands(packages: Packages): string[][] {
     return commands;
 }
 
-function hasCommand(name: string) {
-    return spawnSync("which", [name], { stdio: "ignore" }).status === 0;
+function isPackageMissing(name: string) {
+    const command = PACKAGE_COMMANDS[name] ?? name;
+    return !hasCommand(command);
 }
 
-function getMissingNpmPackages(packages: string[]) {
-    const output = execFileSync("npm", ["list", "--global", "--depth=0", "--json"], {
-        encoding: "utf8",
-    });
-    const { dependencies = {} } = JSON.parse(output);
-
-    return packages.filter((name) => !Object.hasOwn(dependencies, name));
+function hasCommand(name: string) {
+    return spawnSync("which", [name], { stdio: "ignore" }).status === 0;
 }
