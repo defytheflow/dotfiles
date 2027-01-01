@@ -46,6 +46,7 @@ async function main(args: string[]) {
 
   if (args.length === 0 || values.help) {
     console.log(HELP);
+
     return;
   }
 

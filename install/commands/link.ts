@@ -24,6 +24,7 @@ export async function link(names: string[], options: LinkOptions = {}): Promise<
 
   if (!approved) {
     console.log("Cancelled. No changes made.");
+
     return;
   }
 
@@ -65,6 +66,7 @@ function previewLinks(names: string[], options: LinkOptions) {
   if (all) {
     names = Object.keys(CONFIGS).filter(name => {
       const { category, platform } = CONFIGS[name];
+
       return name !== "zsh" && category !== "legacy" && (!platform || platform === process.platform);
     });
   }
