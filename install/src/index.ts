@@ -43,5 +43,7 @@ async function main(args: string[]) {
 
 main(process.argv.slice(2)).catch((error: unknown) => {
     console.error(error instanceof Error ? error.message : error);
+    console.error("Run bun dots --help for usage.");
+
     process.exitCode = 1;
 });
