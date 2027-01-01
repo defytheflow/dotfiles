@@ -43,10 +43,18 @@ A configuration with several files may show multiple statuses. Use `-v` to see w
 It exits with status 1 for issues and makes no changes. Checks for installed
 symlinks and packages are still planned.
 
-Running without arguments prints help. For now, `link` requires `--dry-run`
-(`-n`). It previews links to create, correct links to skip and conflicts to
-preserve. Add `-v` to show both paths for every item. Choose names or `--all`,
-which excludes legacy items, other platforms and the separate Zsh setup.
-No command creates links or changes your configuration yet.
+## Creating links
 
-Run the CLI test with `bun test install/install.test.ts`.
+Run `bun install/install.ts link git tmux` to review the plan and confirm once.
+Press Enter to cancel. Use `--yes` (`-y`) to approve without a prompt, including
+in scripts. With `--dry-run` (`-n`), nothing changes even with `--yes`.
+
+Choose names or `--all`, which excludes legacy items, other platforms and the
+separate Zsh setup. Add `-v` to show both paths for every item.
+
+The installer creates missing directories and links, skips correct links and
+preserves conflicts, including broken links. It skips the prompt when nothing
+needs creating. If an error interrupts a run, completed links stay in place.
+You can rerun the same command.
+
+Run the CLI tests with `bun test install/install.test.ts`.

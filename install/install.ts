@@ -1,7 +1,7 @@
 import { parseArgs } from "node:util";
 
 import { doctor } from "./commands/doctor";
-import { previewLinks } from "./commands/link";
+import { link } from "./commands/link";
 import { list } from "./commands/list";
 
 const COMMANDS = ["list", "link", "install", "shell", "setup", "doctor"];
@@ -13,7 +13,8 @@ Requires Bun. No package installation is needed to run this CLI.
 Commands:
   list [configs]                 Show configurations by category
   doctor                         Check the configuration inventory
-  link --dry-run <configs...>    Preview selected links (or use --all)
+  link <configs...>              Create missing links after confirmation
+  link --all                     Link applicable non-legacy configs except Zsh
 
 Planned commands:
   install <packages...>          Install selected tools
@@ -24,13 +25,12 @@ Options:
   -h, --help          Show this help
   -v, --verbose       Show all source and destination paths
   -n, --dry-run       Preview links without applying them
-      --all           Select all applicable non-legacy links
+  -y, --yes           Skip confirmation without replacing existing files
 
 Planned options:
-  -y, --yes           Skip confirmation without replacing existing files
       --group <name>  Select a package group`;
 
-function main(args: string[]) {
+async function main(args: string[]) {
   const { values, positionals } = parseArgs({
     args,
     allowPositionals: true,
@@ -60,17 +60,15 @@ function main(args: string[]) {
   }
 
   if (command === "link") {
-    if (!values["dry-run"]) {
-      throw new Error("Link creation is not implemented yet. Use --dry-run.");
+    if (values.group !== undefined) {
+      throw new Error("Package groups are unavailable for link.");
     }
 
-    if (values.yes || values.group !== undefined) {
-      throw new Error("Use link --dry-run without --yes or --group.");
-    }
-
-    return previewLinks(targets, {
+    return link(targets, {
       all: values.all,
+      dryRun: values["dry-run"],
       verbose: values.verbose,
+      yes: values.yes,
     });
   }
 
@@ -109,11 +107,9 @@ function main(args: string[]) {
   throw new Error(`Command "${command}" is not implemented yet.`);
 }
 
-try {
-  main(process.argv.slice(2));
-} catch (error) {
+main(process.argv.slice(2)).catch(error => {
   console.error(error instanceof Error ? error.message : error);
   console.error("Run bun install/install.ts --help for usage.");
 
   process.exitCode = 1;
-}
+});

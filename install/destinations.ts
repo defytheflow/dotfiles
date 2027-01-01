@@ -1,4 +1,4 @@
-import { lstatSync, realpathSync, statSync } from "node:fs";
+import { lstatSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -42,11 +42,18 @@ export function destinationStatus(
     if (!lstatSync(target, { throwIfNoEntry: false })) {
       let parent = dirname(target);
 
-      while (parent !== dirname(parent) && !lstatSync(parent, { throwIfNoEntry: false })) {
+      // Avoid adding files through a directory link into another checkout.
+      while (parent !== HOME && parent !== dirname(parent)) {
+        const entry = lstatSync(parent, { throwIfNoEntry: false });
+
+        if (entry && !entry.isDirectory()) {
+          return "conflict";
+        }
+
         parent = dirname(parent);
       }
 
-      return statSync(parent).isDirectory() ? "missing" : "conflict";
+      return "missing";
     }
 
     // A linked parent directory can already provide the requested file.

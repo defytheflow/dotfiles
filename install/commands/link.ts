@@ -1,17 +1,62 @@
-import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, symlinkSync } from "node:fs";
+import { dirname, isAbsolute, join } from "node:path";
 
 import { CONFIGS } from "../configs";
 import { destinationFor, destinationStatus } from "../destinations";
+import { confirm } from "../utils/confirm";
 import { style } from "../utils/style";
 
 type LinkOptions = {
   all?: boolean;
+  dryRun?: boolean;
   verbose?: boolean;
+  yes?: boolean;
 };
 
-export function previewLinks(names: string[], options: LinkOptions = {}): void {
-  const { all = false, verbose = false } = options;
+export async function link(names: string[], options: LinkOptions = {}): Promise<void> {
+  const pending = previewLinks(names, options);
+
+  if (options.dryRun || !pending.length) {
+    return;
+  }
+
+  const approved = await confirm("Apply changes?", { yes: options.yes });
+
+  if (!approved) {
+    console.log("Cancelled. No changes made.");
+    return;
+  }
+
+  for (const { source, target } of pending) {
+    if (!existsSync(source)) {
+      throw new Error(`Missing source: ${source}`);
+    }
+
+    if (destinationStatus(source, target) !== "missing") {
+      console.log(style("yellow", `Skipped changed destination: ${target}`));
+      continue;
+    }
+
+    mkdirSync(dirname(target), { recursive: true, mode: 0o700 });
+
+    // Creating the link directly also protects files added after the last check.
+    try {
+      symlinkSync(source, target);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "EEXIST") {
+        console.log(style("yellow", `Skipped changed destination: ${target}`));
+        continue;
+      }
+
+      throw error;
+    }
+
+    console.log(style("green", `✓ linked  ${target}`));
+  }
+}
+
+function previewLinks(names: string[], options: LinkOptions) {
+  const { all, dryRun, verbose } = options;
 
   if (all && names.length) {
     throw new Error("Choose named configurations or --all.");
@@ -36,6 +81,7 @@ export function previewLinks(names: string[], options: LinkOptions = {}): void {
 
   const counts = { missing: 0, linked: 0, conflict: 0 };
   const lines: string[] = [];
+  const pending: { source: string; target: string }[] = [];
 
   for (const name of new Set(names)) {
     if (!Object.hasOwn(CONFIGS, name)) {
@@ -65,23 +111,29 @@ export function previewLinks(names: string[], options: LinkOptions = {}): void {
 
       const target = destinationFor(source);
 
-      if (!target) {
-        throw new Error(`No destination for ${source}.`);
+      if (!target || !isAbsolute(target)) {
+        throw new Error(`No absolute destination for ${source}.`);
       }
 
       const status = destinationStatus(absolute, target);
       counts[status]++;
+
+      if (status === "missing") {
+        pending.push({ source: absolute, target });
+      }
 
       const paths = verbose || status === "missing" ? `${source} → ${target}` : target;
       lines.push(`  ${actions[status]}  ${paths}`);
     }
   }
 
-  console.log(style("bold", "Dry run — no changes"));
+  console.log(style("bold", dryRun ? "Dry run — no changes" : "Proposed links"));
 
   for (const line of lines) {
     console.log(line);
   }
 
   console.log(`\nCreate ${counts.missing} · Skip ${counts.linked} · Preserve ${counts.conflict}`);
+
+  return pending;
 }

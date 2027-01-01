@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
-  existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync,
+  existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync,
+  realpathSync, rmSync, symlinkSync, writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -37,7 +38,7 @@ test("unattended confirmation requires --yes", async () => {
 });
 
 test("destination checks recognize links and preserve conflicting paths", () => {
-  const root = mkdtempSync(join(tmpdir(), "dots-links-"));
+  const root = mkdtempSync(join(realpathSync(tmpdir()), "dots-links-"));
 
   try {
     const source = join(root, "source");
@@ -53,7 +54,7 @@ test("destination checks recognize links and preserve conflicting paths", () => 
     assert.equal(destinationStatus(source, join(root, "correct")), "linked");
     assert.equal(destinationStatus(source, join(root, "parent/source")), "linked");
 
-    for (const path of ["local", "wrong", "broken", "broken/file", "local/file", "."]) {
+    for (const path of ["local", "wrong", "broken", "broken/file", "parent/new", "local/file", "."]) {
       assert.equal(destinationStatus(source, join(root, path)), "conflict", path);
     }
 
@@ -127,23 +128,11 @@ test("configuration sources exist and exclude the old profile and VS Code state"
   }
 });
 
-test("the CLI is read-only and unsupported commands fail safely", () => {
+test("previews and unsupported commands leave the home directory unchanged", () => {
   const home = mkdtempSync(join(tmpdir(), "dots-test-"));
   const profile = join(home, ".zprofile");
 
-  function run(...args: string[]) {
-    return spawnSync(process.execPath, [join(__dirname, "install.ts"), ...args], {
-      encoding: "utf8",
-      // Keep Bun's own transpiler cache out of the disposable home.
-      env: {
-        HOME: home,
-        XDG_CONFIG_HOME: join(home, "custom-config"),
-        CODEX_HOME: join(home, "custom-codex"),
-        PATH: "",
-        BUN_RUNTIME_TRANSPILER_CACHE_PATH: "0",
-      },
-    });
-  }
+  const run = cli(home);
 
   try {
     writeFileSync(profile, "keep me");
@@ -193,7 +182,7 @@ test("the CLI is read-only and unsupported commands fail safely", () => {
 
     assert.equal(run("link", "-n", "--all", "git").status, 1);
 
-    for (const args of [["setup", "-y"], ["link", "--all"], ["install", "--group", "python"]]) {
+    for (const args of [["setup", "-y"], ["install", "--group", "python"]]) {
       const result = run(...args);
       assert.equal(result.status, 1);
       assert.match(result.stderr, /not implemented/);
@@ -204,6 +193,10 @@ test("the CLI is read-only and unsupported commands fail safely", () => {
       assert.equal(result.status, 1);
       assert.match(result.stderr, /--help/);
     }
+
+    assert.match(run("link", "inputrc").stderr, /--yes/);
+    assert.equal(run("link", "-y", "inputrc", "unknown").status, 1);
+    assert.equal(run("link", "-ny", "inputrc").status, 0);
 
     assert.deepEqual(readdirSync(home), [".zprofile"]);
     assert.equal(readFileSync(profile, "utf8"), "keep me");
@@ -221,3 +214,53 @@ test("the CLI is read-only and unsupported commands fail safely", () => {
     rmSync(home, { recursive: true, force: true });
   }
 });
+
+test("link --yes creates missing links once and preserves existing entries", () => {
+  const home = mkdtempSync(join(tmpdir(), "dots-apply-"));
+  const run = cli(home);
+
+  try {
+    writeFileSync(join(home, ".myclirc"), "personal");
+    symlinkSync(".myclirc", join(home, ".inputrc"));
+    symlinkSync("gone", join(home, ".sqliterc"));
+    mkdirSync(join(home, "custom-config/nvim"), { recursive: true });
+    symlinkSync("nvim", join(home, "custom-config/git"));
+
+    const names = ["tmux", "mycli", "inputrc", "sqlite", "nvim", "git"];
+    const first = run("link", "--yes", ...names);
+    assert.equal(first.status, 0, first.stderr);
+
+    const target = join(home, "custom-config/tmux/tmux.conf");
+    assert.equal(readlinkSync(target), join(__dirname, "../xdg_config/tmux/tmux.conf"));
+    const before = lstatSync(target);
+
+    const repeat = run("link", ...names);
+    assert.equal(repeat.status, 0, repeat.stderr);
+    assert.match(repeat.stdout, /Create 0 · Skip 1 · Preserve 6/);
+    assert.equal(lstatSync(target).ino, before.ino);
+
+    assert.equal(readFileSync(join(home, ".myclirc"), "utf8"), "personal");
+    assert.equal(readlinkSync(join(home, ".inputrc")), ".myclirc");
+    assert.equal(readlinkSync(join(home, ".sqliterc")), "gone");
+    assert.deepEqual(readdirSync(join(home, "custom-config/nvim")), []);
+    assert.deepEqual(readdirSync(home).sort(), [".inputrc", ".myclirc", ".sqliterc", "custom-config"]);
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+function cli(home: string) {
+  return function run(...args: string[]) {
+    return spawnSync(process.execPath, [join(__dirname, "install.ts"), ...args], {
+      encoding: "utf8",
+      // Keep Bun's own transpiler cache out of the disposable home.
+      env: {
+        HOME: home,
+        XDG_CONFIG_HOME: join(home, "custom-config"),
+        CODEX_HOME: join(home, "custom-codex"),
+        PATH: "",
+        BUN_RUNTIME_TRANSPILER_CACHE_PATH: "0",
+      },
+    });
+  };
+}
