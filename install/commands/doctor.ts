@@ -10,6 +10,7 @@ type DoctorOptions = {
     configs?: Record<string, Config>;
 };
 
+const EXCLUDED_DIRECTORIES = ["install/", "legacy/install/"];
 const EXCLUDED_FILES = new Set([".gitignore", ".prettierrc.js", "shell/zsh/.zprofile"]);
 
 export function doctor(options: DoctorOptions = {}): string[] {
@@ -28,7 +29,11 @@ export function doctor(options: DoctorOptions = {}): string[] {
     const sources = Object.values(configs).flatMap(config => config.sources);
 
     for (const path of files.stdout.split("\0")) {
-        if (!path || path.startsWith("install/") || EXCLUDED_FILES.has(path)) {
+        if (!path || EXCLUDED_FILES.has(path)) {
+            continue;
+        }
+
+        if (EXCLUDED_DIRECTORIES.some(directory => path.startsWith(directory))) {
             continue;
         }
 

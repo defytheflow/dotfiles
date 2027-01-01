@@ -91,8 +91,8 @@ for issues, including when Git cannot check the repository.
 `doctor` needs Git and a working checkout. It uses `git ls-files` to check all
 tracked files and new files outside Git's ignore rules. Already tracked files
 remain visible even if a later `.gitignore` rule matches them. Empty directories
-are not checked. The only inventory exclusions are `install/`, `.gitignore`,
-`.prettierrc.js` and the legacy `shell/zsh/.zprofile`.
+are not checked. The only inventory exclusions are `install/`, `legacy/install/`,
+`.gitignore`, `.prettierrc.js` and the legacy `shell/zsh/.zprofile`.
 
 `link` checks the selected entries before creating any links.
 

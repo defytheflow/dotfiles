@@ -144,6 +144,9 @@ test("doctor covers tracked and new files throughout the repository and honors G
 
         mkdirSync(join(root, "shell/zsh"), { recursive: true });
         mkdirSync(join(root, "install"));
+        mkdirSync(join(root, "legacy/install"), { recursive: true });
+        writeFileSync(join(root, "legacy/install/mac.sh"), "");
+        writeFileSync(join(root, "legacy/other.sh"), "");
         mkdirSync(join(root, "new tool"));
 
         for (const path of [".prettierrc.js", "install/tool.ts", "shell/zsh/.zprofile", "tracked.conf"]) {
@@ -161,6 +164,7 @@ test("doctor covers tracked and new files throughout the repository and honors G
         const issues = doctor({ root, configs: {} });
         assert.deepEqual(issues.sort(), [
             "Unregistered configuration: .newrc",
+            "Unregistered configuration: legacy/other.sh",
             "Unregistered configuration: new tool/public.conf",
             "Unregistered configuration: tracked.conf",
         ]);
