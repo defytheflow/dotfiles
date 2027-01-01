@@ -5,11 +5,36 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { PassThrough } from "node:stream";
 import { test } from "node:test";
 
 import { CONFIGS, filesIn } from "./configs";
 import { doctor } from "./commands/doctor";
 import { destinationStatus } from "./destinations";
+import { confirm } from "./utils/confirm";
+
+test("confirmation requires explicit approval", async () => {
+  const answers = { "": false, n: false, maybe: false, y: true, " YES ": true };
+
+  for (const [answer, expected] of Object.entries(answers)) {
+    const input = Object.assign(new PassThrough(), { isTTY: true });
+    const output = new PassThrough();
+    const result = confirm("Apply changes?", { input, output });
+
+    input.end(answer + "\n");
+
+    assert.equal(await result, expected);
+    assert.equal(output.read().toString(), "Apply changes? [y/N] ");
+  }
+});
+
+test("unattended confirmation requires --yes", async () => {
+  const input = new PassThrough();
+  input.end("yes\n");
+
+  await assert.rejects(confirm("Apply changes?", { input }), /--yes/);
+  assert.equal(await confirm("Apply changes?", { input, yes: true }), true);
+});
 
 test("destination checks recognize links and preserve conflicting paths", () => {
   const root = mkdtempSync(join(tmpdir(), "dots-links-"));
