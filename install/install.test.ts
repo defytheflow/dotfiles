@@ -5,7 +5,7 @@ import {
   realpathSync, rmSync, symlinkSync, writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import { PassThrough } from "node:stream";
 import { test } from "node:test";
 
@@ -14,6 +14,9 @@ import { doctor } from "./commands/doctor";
 import { destinationStatus } from "./destinations";
 import { PACKAGE_GROUPS } from "./packages";
 import { confirm } from "./utils/confirm";
+
+const PACKAGE_COUNT = Object.values(PACKAGE_GROUPS)
+  .flatMap(group => Object.values(group.packages).flat()).length;
 
 test("confirmation requires explicit approval", async () => {
   const answers = { "": false, n: false, maybe: false, y: true, " YES ": true };
@@ -144,18 +147,53 @@ test("list packages works without package managers and leaves the home directory
   try {
     const list = run("list", "packages");
     assert.equal(list.status, 0, list.stderr);
-    assert.match(list.stdout, /core \(default\)\n  bat,/);
+    assert.match(list.stdout, /core \(default\)\n  ○ missing +bat,/);
     assert.match(list.stdout, /utilities \(optional\)\n  .*httpie/);
+    assert.ok(list.stdout.includes(`0 installed · ${PACKAGE_COUNT} missing`));
     assert.doesNotMatch(list.stdout, /\branger\b|\x1b/);
 
     const verbose = run("list", "packages", "-v");
     assert.equal(verbose.status, 0, verbose.stderr);
-    assert.match(verbose.stdout, /brew cask +ngrok/);
-    assert.match(verbose.stdout, /go install +gopls, staticcheck/);
+    assert.match(verbose.stdout, /○ missing +ngrok +brew cask +ngrok/);
+    assert.match(verbose.stdout, /○ missing +gopls +go install +gopls/);
 
     assert.equal(run("list", "packages", "configs").status, 1);
     assert.equal(run("list", "packages", "--yes").status, 1);
     assert.deepEqual(readdirSync(home), []);
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test("package detection uses executable names and PATH order without running tools", () => {
+  const home = mkdtempSync(join(tmpdir(), "dots-detect-"));
+  const first = join(home, "first");
+  const second = join(home, "second");
+  const run = cli(home, { path: [first, second].join(delimiter) });
+
+  try {
+    mkdirSync(first);
+    mkdirSync(second);
+
+    const script = "#!/bin/sh\necho ran > \"$HOME/ran\"\n";
+    writeFileSync(join(first, "rg"), script, { mode: 0o755 });
+    writeFileSync(join(second, "rg"), script, { mode: 0o755 });
+    symlinkSync("rg", join(second, "nvim"));
+    symlinkSync("gone", join(first, "nvim"));
+    writeFileSync(join(first, "http"), script, { mode: 0o644 });
+    mkdirSync(join(first, "jq"));
+
+    const result = run("list", "packages", "-v");
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /✓ installed +ripgrep +brew +.*first\/rg/);
+    assert.match(result.stdout, /✓ installed +neovim +brew +.*second\/nvim/);
+    assert.match(result.stdout, /○ missing +httpie +brew +http /);
+    assert.match(result.stdout, /○ missing +jq /);
+    assert.ok(result.stdout.includes(`2 installed · ${PACKAGE_COUNT - 2} missing`));
+
+    const summary = run("list", "packages");
+    assert.match(summary.stdout, /✓ installed +ripgrep\n  ○ missing +bat/);
+    assert.equal(existsSync(join(home, "ran")), false);
   } finally {
     rmSync(home, { recursive: true, force: true });
   }
@@ -282,7 +320,7 @@ test("link --yes creates missing links once and preserves existing entries", () 
   }
 });
 
-function cli(home: string) {
+function cli(home: string, options: { path?: string } = {}) {
   return function run(...args: string[]) {
     return spawnSync(process.execPath, [join(__dirname, "install.ts"), ...args], {
       encoding: "utf8",
@@ -291,7 +329,7 @@ function cli(home: string) {
         HOME: home,
         XDG_CONFIG_HOME: join(home, "custom-config"),
         CODEX_HOME: join(home, "custom-codex"),
-        PATH: "",
+        PATH: options.path ?? "",
         BUN_RUNTIME_TRANSPILER_CACHE_PATH: "0",
       },
     });

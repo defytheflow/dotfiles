@@ -2,6 +2,7 @@ import { join } from "node:path";
 
 import { CONFIGS } from "../configs";
 import { destinationFor, destinationStatus } from "../destinations";
+import { detectPackage } from "../detect";
 import { PACKAGE_GROUPS } from "../packages";
 import { style } from "../utils/style";
 
@@ -64,24 +65,59 @@ export function listConfigs(options: ListOptions = {}): void {
 }
 
 export function listPackages(options: ListOptions = {}): void {
+  let installed = 0;
+  let missing = 0;
+
+  if (options.verbose) {
+    console.log("  Status       Package             Install via  Executable");
+  }
+
   for (const [name, group] of Object.entries(PACKAGE_GROUPS)) {
     const selection = group.default ? "default" : "optional";
     console.log(style("bold", `${name} (${selection})`));
 
-    if (options.verbose) {
-      for (const [provider, packages] of Object.entries(group.packages)) {
-        console.log(`  ${provider.padEnd(10)}  ${packages.join(", ")}`);
+    const available: string[] = [];
+    const absent: string[] = [];
+
+    for (const [provider, packages] of Object.entries(group.packages)) {
+      for (const pkg of packages) {
+        const { command, path } = detectPackage(pkg);
+        if (path) {
+          available.push(pkg);
+        } else {
+          absent.push(pkg);
+        }
+
+        if (options.verbose) {
+          const status = path ? formatStatus("installed") : formatStatus("missing") + "  ";
+          const executable = path ?? `${command} (not on PATH)`;
+          console.log(`  ${status}  ${pkg.padEnd(18)}  ${provider.padEnd(11)}  ${executable}`);
+        }
       }
-    } else {
-      console.log(`  ${Object.values(group.packages).flat().join(", ")}`);
     }
 
+    if (!options.verbose) {
+      if (available.length) {
+        console.log(`  ${formatStatus("installed")}  ${available.join(", ")}`);
+      }
+
+      if (absent.length) {
+        console.log(`  ${formatStatus("missing")}    ${absent.join(", ")}`);
+      }
+    }
+
+    installed += available.length;
+    missing += absent.length;
     console.log();
   }
+
+  console.log(`${installed} installed · ${missing} missing`);
 }
 
 function formatStatus(status: string) {
   switch (status) {
+    case "installed":
+      return style("green", "✓ installed");
     case "linked":
       return style("green", "✓ linked");
     case "missing":

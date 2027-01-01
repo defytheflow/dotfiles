@@ -49,10 +49,14 @@ symlinks and packages are still planned.
 
 `list packages` shows the tools selected for future installs. Only `core` and
 `editor` are defaults for the planned `setup` command. All other groups are
-optional. Add `-v` to see the intended package manager for each tool.
+optional. Each group shows which tools are installed and which are missing.
 
-This command reads the inventory without checking installed versions, running
-package managers or installing anything.
+The check looks for the first executable on `PATH` for each tool, regardless of
+how it was installed. For example, `ripgrep` is detected by looking for `rg`.
+A tool outside `PATH` appears missing. Add `-v` to see the path or the command
+that was missing. “Install via” shows the planned provider for a fresh install.
+
+Listing does not run the tools, check versions or install anything.
 
 ## Creating links
 

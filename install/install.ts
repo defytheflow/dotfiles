@@ -12,7 +12,7 @@ Requires Bun. No package installation is needed to run this CLI.
 
 Commands:
   list [configs]                 Show configurations by category
-  list packages                  Show packages by group
+  list packages                  Show installed and missing tools by group
   doctor                         Check the configuration inventory
   link <configs...>              Create missing links after confirmation
   link --all                     Link applicable non-legacy configs except Zsh
@@ -24,7 +24,7 @@ Planned commands:
 
 Options:
   -h, --help          Show this help
-  -v, --verbose       Show paths or package providers
+  -v, --verbose       Show paths and planned package providers
   -n, --dry-run       Preview links without applying them
   -y, --yes           Skip confirmation without replacing existing files
 
