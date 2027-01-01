@@ -87,7 +87,7 @@ export const CONFIGS: Record<string, Config> = {
   },
 };
 
-export function configIssues(configs = CONFIGS): string[] {
+export function getConfigIssues(configs = CONFIGS): string[] {
   const issues: string[] = [];
 
   for (const [name, { category, platform }] of Object.entries(configs)) {
@@ -104,7 +104,7 @@ export function configIssues(configs = CONFIGS): string[] {
   return issues;
 }
 
-export function destinationFor(source: string): string | undefined {
+export function getDestinationFor(source: string): string | undefined {
   if (source === ".profile") {
     return join(HOME, ".profile");
   }

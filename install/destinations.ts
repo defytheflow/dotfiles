@@ -2,7 +2,7 @@ import { existsSync, lstatSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, sep } from "node:path";
 
-import { destinationFor, type Config } from "./configs";
+import { getDestinationFor, type Config } from "./configs";
 
 const HOME = homedir();
 const ROOT = join(__dirname, "..");
@@ -43,7 +43,7 @@ export function resolveConfigs(
         continue;
       }
 
-      const target = destinationFor(source);
+      const target = getDestinationFor(source);
       if (!target || !isAbsolute(target)) {
         issues.push(`No absolute destination for ${source}.`);
         continue;
@@ -64,7 +64,7 @@ export function resolveConfigs(
   return { links, issues };
 }
 
-export function destinationStatus(
+export function getDestinationStatus(
   source: string,
   target: string,
 ): "linked" | "missing" | "conflict" {

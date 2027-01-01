@@ -1,9 +1,9 @@
 import { join } from "node:path";
 
-import { CATEGORIES, CONFIGS, destinationFor, PLATFORMS } from "../configs";
-import { destinationStatus } from "../destinations";
+import { CATEGORIES, CONFIGS, getDestinationFor, PLATFORMS } from "../configs";
+import { getDestinationStatus } from "../destinations";
 import { detectPackage } from "../detect";
-import { PACKAGE_GROUPS, packagesIn } from "../packages";
+import { PACKAGE_GROUPS, getPackagesIn } from "../packages";
 import { style } from "../utils/style";
 
 type ListOptions = {
@@ -39,9 +39,9 @@ export function listConfigs(options: ListOptions = {}): void {
       }
 
       const entries = config.sources.map(source => {
-        const target = destinationFor(source);
+        const target = getDestinationFor(source);
         const status = target
-          ? destinationStatus(join(__dirname, "../..", source), target)
+          ? getDestinationStatus(join(__dirname, "../..", source), target)
           : config.shell ? "shell command" : "unmapped";
 
         return { source, target, status };
@@ -78,7 +78,7 @@ export function listPackages(options: ListOptions = {}): void {
     const available: string[] = [];
     const absent: string[] = [];
 
-    for (const pkg of packagesIn(group)) {
+    for (const pkg of getPackagesIn(group)) {
       const { command, path } = detectPackage(pkg);
       if (path) {
         available.push(pkg.name);

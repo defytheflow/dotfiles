@@ -154,7 +154,7 @@ export const PACKAGE_GROUPS: Record<string, PackageGroup> = {
   },
 };
 
-export function providerIssues(groups = PACKAGE_GROUPS): string[] {
+export function getProviderIssues(groups = PACKAGE_GROUPS): string[] {
   const issues: string[] = [];
 
   for (const [name, group] of Object.entries(groups)) {
@@ -169,7 +169,7 @@ export function providerIssues(groups = PACKAGE_GROUPS): string[] {
   return issues;
 }
 
-export function packagesIn(group: PackageGroup): Package[] {
+export function getPackagesIn(group: PackageGroup): Package[] {
   const packages: Package[] = [];
 
   for (const [provider, entries] of Object.entries(group.packages)) {

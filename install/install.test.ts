@@ -11,11 +11,11 @@ import { test } from "node:test";
 
 import { CONFIGS, filesIn } from "./configs";
 import { doctor } from "./commands/doctor";
-import { destinationStatus } from "./destinations";
-import { PACKAGE_GROUPS, packagesIn, providerIssues } from "./packages";
+import { getDestinationStatus } from "./destinations";
+import { PACKAGE_GROUPS, getPackagesIn, getProviderIssues } from "./packages";
 import { confirm } from "./utils/confirm";
 
-const PACKAGE_COUNT = Object.values(PACKAGE_GROUPS).flatMap(packagesIn).length;
+const PACKAGE_COUNT = Object.values(PACKAGE_GROUPS).flatMap(getPackagesIn).length;
 
 test("confirmation requires explicit approval", async () => {
   const answers = { "": false, n: false, maybe: false, y: true, " YES ": true };
@@ -53,12 +53,12 @@ test("destination checks recognize links and preserve conflicting paths", () => 
     symlinkSync("gone", join(root, "broken"));
     symlinkSync(".", join(root, "parent"));
 
-    assert.equal(destinationStatus(source, join(root, "new/file")), "missing");
-    assert.equal(destinationStatus(source, join(root, "correct")), "linked");
-    assert.equal(destinationStatus(source, join(root, "parent/source")), "linked");
+    assert.equal(getDestinationStatus(source, join(root, "new/file")), "missing");
+    assert.equal(getDestinationStatus(source, join(root, "correct")), "linked");
+    assert.equal(getDestinationStatus(source, join(root, "parent/source")), "linked");
 
     for (const path of ["local", "wrong", "broken", "broken/file", "parent/new", "local/file", "."]) {
-      assert.equal(destinationStatus(source, join(root, path)), "conflict", path);
+      assert.equal(getDestinationStatus(source, join(root, path)), "conflict", path);
     }
 
     assert.equal(readFileSync(join(root, "local"), "utf8"), "personal");
@@ -96,7 +96,7 @@ test("doctor reports category and platform typos even on a different platform", 
 });
 
 test("unknown package providers are reported with the group name", () => {
-  const issues = providerIssues({
+  const issues = getProviderIssues({
     utilities: {
       default: false,
       // @ts-expect-error Simulate a provider typo in the inventory.
@@ -245,7 +245,7 @@ test("package groups have unique packages and only core and editor are defaults"
   const defaults = groups.filter(([, group]) => group.default);
   assert.deepEqual(defaults.map(([name]) => name), ["core", "editor"]);
 
-  const names = groups.flatMap(([, group]) => packagesIn(group).map(pkg => pkg.name));
+  const names = groups.flatMap(([, group]) => getPackagesIn(group).map(pkg => pkg.name));
   assert.equal(new Set(names).size, names.length);
 });
 

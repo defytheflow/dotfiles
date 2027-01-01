@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 
 import { detectPackage } from "../detect";
-import { INSTALL_COMMANDS, PACKAGE_GROUPS, packagesIn, type Package } from "../packages";
+import { INSTALL_COMMANDS, PACKAGE_GROUPS, getPackagesIn, type Package } from "../packages";
 import { confirm } from "../utils/confirm";
 import { style } from "../utils/style";
 
@@ -79,7 +79,7 @@ function previewInstall(names: string[], options: InstallOptions) {
       continue;
     }
 
-    const command = installCommand(pkg);
+    const command = buildInstallCommand(pkg);
     console.log(`  ${style("yellow", "+ install")}  ${name.padEnd(18)}  ${command.join(" ")}`);
     pending.push({ pkg, command });
   }
@@ -113,7 +113,7 @@ function selectPackages(names: string[], options: InstallOptions) {
       continue;
     }
 
-    for (const pkg of packagesIn(inventory)) {
+    for (const pkg of getPackagesIn(inventory)) {
       if (!names.length || names.includes(pkg.name)) {
         selected.push({ group, pkg });
       }
@@ -129,7 +129,7 @@ function selectPackages(names: string[], options: InstallOptions) {
   return selected;
 }
 
-function installCommand(pkg: Package) {
+function buildInstallCommand(pkg: Package) {
   const target = pkg.module ? `${pkg.module}@latest` : pkg.name;
   return [...INSTALL_COMMANDS[pkg.provider], target];
 }

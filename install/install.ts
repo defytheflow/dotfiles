@@ -5,8 +5,8 @@ import { install } from "./commands/install";
 import { link } from "./commands/link";
 import { listConfigs, listPackages } from "./commands/list";
 
-import { configIssues } from "./configs";
-import { providerIssues } from "./packages";
+import { getConfigIssues } from "./configs";
+import { getProviderIssues } from "./packages";
 
 const COMMANDS = ["list", "link", "install", "shell", "setup", "doctor"];
 
@@ -62,7 +62,7 @@ async function main(args: string[]) {
   }
 
   if (command === "install") {
-    checkInventory(providerIssues());
+    checkInventory(getProviderIssues());
     return install(targets, {
       all: values.all,
       dryRun: values["dry-run"],
@@ -77,7 +77,7 @@ async function main(args: string[]) {
       throw new Error("Package groups are unavailable for link.");
     }
 
-    checkInventory(configIssues());
+    checkInventory(getConfigIssues());
     return link(targets, {
       all: values.all,
       dryRun: values["dry-run"],
@@ -116,11 +116,11 @@ async function main(args: string[]) {
     }
 
     if (target === "packages") {
-      checkInventory(providerIssues());
+      checkInventory(getProviderIssues());
       return listPackages({ verbose: values.verbose });
     }
 
-    checkInventory(configIssues());
+    checkInventory(getConfigIssues());
     return listConfigs({ verbose: values.verbose });
   }
 

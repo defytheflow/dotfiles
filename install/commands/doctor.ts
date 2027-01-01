@@ -1,9 +1,9 @@
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 
-import { CONFIGS, configIssues, type Config } from "../configs";
+import { CONFIGS, getConfigIssues, type Config } from "../configs";
 import { resolveConfigs } from "../destinations";
-import { providerIssues } from "../packages";
+import { getProviderIssues } from "../packages";
 
 type DoctorOptions = {
   root?: string;
@@ -14,7 +14,7 @@ const EXCLUDED_FILES = new Set([".gitignore", ".prettierrc.js", "shell/zsh/.zpro
 
 export function doctor(options: DoctorOptions = {}): string[] {
   const { root = join(__dirname, "../.."), configs = CONFIGS } = options;
-  const issues = [...configIssues(configs), ...providerIssues()];
+  const issues = [...getConfigIssues(configs), ...getProviderIssues()];
   issues.push(...resolveConfigs(configs, { root }).issues);
 
   const args = ["ls-files", "--cached", "--others", "--exclude-standard", "-z", "--", "."];

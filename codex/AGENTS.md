@@ -10,6 +10,7 @@
   declaration and its immediate validation.
 - Organize code from top to bottom, placing higher-level
   functions before the helper functions they call.
+- Prefer function names that start with a verb.
 
 ## JavaScript and TypeScript
 

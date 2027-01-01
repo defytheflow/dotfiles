@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, symlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 import { CONFIGS } from "../configs";
-import { destinationStatus, resolveConfigs } from "../destinations";
+import { getDestinationStatus, resolveConfigs } from "../destinations";
 import { confirm } from "../utils/confirm";
 import { style } from "../utils/style";
 
@@ -30,7 +30,7 @@ export async function link(names: string[], options: LinkOptions = {}): Promise<
       throw new Error(`Missing source: ${source}`);
     }
 
-    if (destinationStatus(source, target) !== "missing") {
+    if (getDestinationStatus(source, target) !== "missing") {
       console.log(style("yellow", `Skipped changed destination: ${target}`));
       continue;
     }
@@ -103,7 +103,7 @@ function previewLinks(names: string[], options: LinkOptions) {
 
   for (const { source, target } of links) {
     const absolute = join(__dirname, "../..", source);
-    const status = destinationStatus(absolute, target);
+    const status = getDestinationStatus(absolute, target);
     counts[status]++;
 
     if (status === "missing") {
