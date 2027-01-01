@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 
 import { detectPackage } from "../detect";
-import { PACKAGE_GROUPS, type Provider } from "../packages";
+import { PACKAGE_GROUPS, packagesIn, type Package, type Provider } from "../packages";
 import { confirm } from "../utils/confirm";
 import { style } from "../utils/style";
 
@@ -22,11 +22,6 @@ const INSTALL_COMMANDS: Record<Provider, string[]> = {
   "go install": ["go", "install"],
 };
 
-const GO_MODULES: Record<string, string> = {
-  gopls: "golang.org/x/tools/gopls",
-  staticcheck: "honnef.co/go/tools/cmd/staticcheck",
-};
-
 export async function install(names: string[], options: InstallOptions = {}): Promise<void> {
   const pending = previewInstall(names, options);
   if (options.dryRun || !pending.length) {
@@ -39,9 +34,11 @@ export async function install(names: string[], options: InstallOptions = {}): Pr
     return;
   }
 
-  for (const { name, command } of pending) {
+  for (const { pkg, command } of pending) {
+    const { name } = pkg;
+
     // An earlier installation may have provided this tool as a dependency.
-    if (detectPackage(name).path) {
+    if (detectPackage(pkg).path) {
       console.log(style("green", `✓ skip  ${name}`));
       continue;
     }
@@ -58,7 +55,7 @@ export async function install(names: string[], options: InstallOptions = {}): Pr
       throw new Error(`Failed to install ${name} (${result.signal ?? result.status}).`);
     }
 
-    const detected = detectPackage(name);
+    const detected = detectPackage(pkg);
     if (!detected.path) {
       throw new Error(`${program} finished, but ${detected.command} is missing from PATH. Check PATH before retrying.`);
     }
@@ -71,18 +68,19 @@ function previewInstall(names: string[], options: InstallOptions) {
   const packages = selectPackages(names, options);
 
   let currentGroup = "";
-  const pending: { name: string; command: string[] }[] = [];
+  const pending: { pkg: Package; command: string[] }[] = [];
   let skip = 0;
 
   console.log(style("bold", options.dryRun ? "Dry run — no changes" : "Proposed installations"));
 
-  for (const { group, name, provider } of packages) {
+  for (const { group, pkg } of packages) {
     if (group !== currentGroup) {
       console.log(style("bold", `\n${group}`));
       currentGroup = group;
     }
 
-    const { path } = detectPackage(name);
+    const { name } = pkg;
+    const { path } = detectPackage(pkg);
     if (path) {
       const detail = options.verbose ? `  ${path}` : "";
       console.log(`  ${style("green", "✓ skip")}     ${name}${detail}`);
@@ -90,9 +88,9 @@ function previewInstall(names: string[], options: InstallOptions) {
       continue;
     }
 
-    const command = installCommand(provider, name);
+    const command = installCommand(pkg);
     console.log(`  ${style("yellow", "+ install")}  ${name.padEnd(18)}  ${command.join(" ")}`);
-    pending.push({ name, command });
+    pending.push({ pkg, command });
   }
 
   console.log(`\nInstall ${pending.length} · Skip ${skip}`);
@@ -117,24 +115,22 @@ function selectPackages(names: string[], options: InstallOptions) {
     }
   }
 
-  const selected: { group: string; name: string; provider: Provider }[] = [];
+  const selected: { group: string; pkg: Package }[] = [];
 
-  for (const [group, { packages }] of Object.entries(PACKAGE_GROUPS)) {
+  for (const [group, inventory] of Object.entries(PACKAGE_GROUPS)) {
     if (groups.length && !groups.includes(group)) {
       continue;
     }
 
-    for (const [provider, entries] of Object.entries(packages)) {
-      for (const name of entries) {
-        if (!names.length || names.includes(name)) {
-          selected.push({ group, name, provider: provider as Provider });
-        }
+    for (const pkg of packagesIn(inventory)) {
+      if (!names.length || names.includes(pkg.name)) {
+        selected.push({ group, pkg });
       }
     }
   }
 
   for (const name of names) {
-    if (!selected.some(pkg => pkg.name === name)) {
+    if (!selected.some(({ pkg }) => pkg.name === name)) {
       throw new Error(`Unknown package: ${name}`);
     }
   }
@@ -142,15 +138,7 @@ function selectPackages(names: string[], options: InstallOptions) {
   return selected;
 }
 
-function installCommand(provider: Provider, name: string) {
-  if (provider === "go install") {
-    const module = GO_MODULES[name];
-    if (!module) {
-      throw new Error(`Missing Go module for ${name}.`);
-    }
-
-    return [...INSTALL_COMMANDS[provider], `${module}@latest`];
-  }
-
-  return [...INSTALL_COMMANDS[provider], name];
+function installCommand(pkg: Package) {
+  const target = pkg.module ? `${pkg.module}@latest` : pkg.name;
+  return [...INSTALL_COMMANDS[pkg.provider], target];
 }

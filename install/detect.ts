@@ -1,22 +1,10 @@
 import { accessSync, constants, statSync } from "node:fs";
 import { delimiter, resolve } from "node:path";
 
-const COMMANDS: Record<string, string> = {
-  "git-delta": "delta",
-  ripgrep: "rg",
-  neovim: "nvim",
-  "tree-sitter-cli": "tree-sitter",
-  httpie: "http",
-  "@antfu/ni": "ni",
-  "npm-check-updates": "ncu",
-  typescript: "tsc",
-  python: "python3",
-  libpq: "psql",
-  "mysql-client": "mysql",
-};
+import type { Package } from "./packages";
 
-export function detectPackage(name: string): { command: string; path?: string } {
-  const command = COMMANDS[name] ?? name;
+export function detectPackage(pkg: Package): { command: string; path?: string } {
+  const command = pkg.command ?? pkg.name;
   const directories = (process.env.PATH ?? "").split(delimiter);
 
   for (const directory of directories) {

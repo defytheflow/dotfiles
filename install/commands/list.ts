@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { CONFIGS } from "../configs";
 import { destinationFor, destinationStatus } from "../destinations";
 import { detectPackage } from "../detect";
-import { PACKAGE_GROUPS } from "../packages";
+import { PACKAGE_GROUPS, packagesIn } from "../packages";
 import { style } from "../utils/style";
 
 type ListOptions = {
@@ -79,20 +79,18 @@ export function listPackages(options: ListOptions = {}): void {
     const available: string[] = [];
     const absent: string[] = [];
 
-    for (const [provider, packages] of Object.entries(group.packages)) {
-      for (const pkg of packages) {
-        const { command, path } = detectPackage(pkg);
-        if (path) {
-          available.push(pkg);
-        } else {
-          absent.push(pkg);
-        }
+    for (const pkg of packagesIn(group)) {
+      const { command, path } = detectPackage(pkg);
+      if (path) {
+        available.push(pkg.name);
+      } else {
+        absent.push(pkg.name);
+      }
 
-        if (options.verbose) {
-          const status = path ? formatStatus("installed") : formatStatus("missing") + "  ";
-          const executable = path ?? `${command} (not on PATH)`;
-          console.log(`  ${status}  ${pkg.padEnd(18)}  ${provider.padEnd(11)}  ${executable}`);
-        }
+      if (options.verbose) {
+        const status = path ? formatStatus("installed") : formatStatus("missing") + "  ";
+        const executable = path ?? `${command} (not on PATH)`;
+        console.log(`  ${status}  ${pkg.name.padEnd(18)}  ${pkg.provider.padEnd(11)}  ${executable}`);
       }
     }
 

@@ -1,65 +1,159 @@
-export type Provider = "brew" | "brew cask" | "npm" | "pnpm" | "pipx" | "go install";
+type PackageDetails = {
+  name: string;
+  command?: string;
+};
+
+type Entry = string | PackageDetails;
 
 type PackageGroup = {
   default: boolean;
-  packages: Partial<Record<Provider, string[]>>;
+  packages: {
+    brew?: Entry[];
+    "brew cask"?: Entry[];
+    npm?: Entry[];
+    pnpm?: Entry[];
+    pipx?: Entry[];
+    "go install"?: (PackageDetails & { module: string })[];
+  };
+};
+
+export type Provider = keyof PackageGroup["packages"];
+
+export type Package = PackageDetails & {
+  provider: Provider;
+  module?: string;
 };
 
 export const PACKAGE_GROUPS: Record<string, PackageGroup> = {
   core: {
     default: true,
     packages: {
-      brew: ["bat", "eza", "fd", "fzf", "git-delta", "jq", "ripgrep", "tmux", "tmuxinator"],
+      brew: [
+        "bat",
+        "eza",
+        "fd",
+        "fzf",
+        { name: "git-delta", command: "delta" },
+        "jq",
+        { name: "ripgrep", command: "rg" },
+        "tmux",
+        "tmuxinator",
+      ],
     },
   },
   editor: {
     default: true,
     packages: {
-      brew: ["neovim", "tree-sitter-cli"],
+      brew: [
+        { name: "neovim", command: "nvim" },
+        { name: "tree-sitter-cli", command: "tree-sitter" },
+      ],
     },
   },
   utilities: {
     default: false,
     packages: {
       brew: [
-        "btop", "ccrypt", "cloc", "dust", "fastfetch", "gh", "httpie",
-        "lazydocker", "lazygit", "mkcert", "task",
+        "btop",
+        "ccrypt",
+        "cloc",
+        "dust",
+        "fastfetch",
+        "gh",
+        { name: "httpie", command: "http" },
+        "lazydocker",
+        "lazygit",
+        "mkcert",
+        "task",
       ],
-      "brew cask": ["ngrok"],
+      "brew cask": [
+        "ngrok",
+      ],
     },
   },
   javascript: {
     default: false,
     packages: {
-      brew: ["node", "deno"],
-      npm: ["pnpm", "@antfu/ni", "npkill", "prettier", "sql-formatter"],
-      pnpm: ["npm-check-updates", "typescript"],
+      brew: [
+        "node",
+        "deno",
+      ],
+      npm: [
+        "pnpm",
+        { name: "@antfu/ni", command: "ni" },
+        "npkill",
+        "prettier",
+        "sql-formatter",
+      ],
+      pnpm: [
+        { name: "npm-check-updates", command: "ncu" },
+        { name: "typescript", command: "tsc" },
+      ],
     },
   },
   python: {
     default: false,
     packages: {
-      brew: ["python", "pipx", "uv"],
-      pipx: ["ipython", "black", "flake8", "isort", "mypy", "pipenv"],
+      brew: [
+        { name: "python", command: "python3" },
+        "pipx",
+        "uv",
+      ],
+      pipx: [
+        "ipython",
+        "black",
+        "flake8",
+        "isort",
+        "mypy",
+        "pipenv",
+      ],
     },
   },
   go: {
     default: false,
     packages: {
-      brew: ["go"],
-      "go install": ["gopls", "staticcheck"],
+      brew: [
+        "go",
+      ],
+      "go install": [
+        { name: "gopls", module: "golang.org/x/tools/gopls" },
+        { name: "staticcheck", module: "honnef.co/go/tools/cmd/staticcheck" },
+      ],
     },
   },
   php: {
     default: false,
     packages: {
-      brew: ["php", "composer", "psysh", "phpstan"],
+      brew: [
+        "php",
+        "composer",
+        "psysh",
+        "phpstan",
+      ],
     },
   },
   database: {
     default: false,
     packages: {
-      brew: ["libpq", "mysql-client", "pgcli", "mycli"],
+      brew: [
+        { name: "libpq", command: "psql" },
+        { name: "mysql-client", command: "mysql" },
+        "pgcli",
+        "mycli",
+      ],
     },
   },
 };
+
+export function packagesIn(group: PackageGroup): Package[] {
+  const packages: Package[] = [];
+
+  for (const [provider, entries] of Object.entries(group.packages)) {
+    for (const entry of entries) {
+      const details = typeof entry === "string" ? { name: entry } : entry;
+      packages.push({ ...details, provider: provider as Provider });
+    }
+  }
+
+  return packages;
+}

@@ -58,6 +58,12 @@ that was missing. “Install via” shows the planned provider for a fresh insta
 
 Listing does not run the tools, check versions or install anything.
 
+To add a tool, edit [packages.ts](packages.ts) under its group and provider.
+Use a name like `"bat"` when the executable matches, or
+`{ name: "ripgrep", command: "rg" }` when it differs. For `go install`, include
+the module path, for example `{ name: "gopls", module: "golang.org/x/tools/gopls" }`.
+Check the entry with `list packages -v` and `install -n <name>`.
+
 ## Installing packages
 
 ```sh

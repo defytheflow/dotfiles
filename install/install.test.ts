@@ -12,11 +12,10 @@ import { test } from "node:test";
 import { CONFIGS, filesIn } from "./configs";
 import { doctor } from "./commands/doctor";
 import { destinationStatus } from "./destinations";
-import { PACKAGE_GROUPS } from "./packages";
+import { PACKAGE_GROUPS, packagesIn } from "./packages";
 import { confirm } from "./utils/confirm";
 
-const PACKAGE_COUNT = Object.values(PACKAGE_GROUPS)
-  .flatMap(group => Object.values(group.packages).flat()).length;
+const PACKAGE_COUNT = Object.values(PACKAGE_GROUPS).flatMap(packagesIn).length;
 
 test("confirmation requires explicit approval", async () => {
   const answers = { "": false, n: false, maybe: false, y: true, " YES ": true };
@@ -136,8 +135,8 @@ test("package groups have unique packages and only core and editor are defaults"
   const defaults = groups.filter(([, group]) => group.default);
   assert.deepEqual(defaults.map(([name]) => name), ["core", "editor"]);
 
-  const packages = groups.flatMap(([, group]) => Object.values(group.packages).flat());
-  assert.equal(new Set(packages).size, packages.length);
+  const names = groups.flatMap(([, group]) => packagesIn(group).map(pkg => pkg.name));
+  assert.equal(new Set(names).size, names.length);
 });
 
 test("list packages works without package managers and leaves the home directory empty", () => {
