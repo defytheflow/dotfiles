@@ -1,4 +1,4 @@
-export const PACKAGES = [
+export const BREW_PACKAGES = [
     "bat",
     "eza",
     "fd",
