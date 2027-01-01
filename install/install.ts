@@ -50,7 +50,6 @@ async function main(args: string[]) {
   }
 
   const [command, ...targets] = positionals;
-
   if (!command) {
     throw new Error("Missing command.");
   }
@@ -78,7 +77,6 @@ async function main(args: string[]) {
     }
 
     const issues = doctor();
-
     if (issues.length === 0) {
       console.log("Configuration inventory looks good.");
     } else {

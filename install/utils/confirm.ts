@@ -8,7 +8,6 @@ type ConfirmOptions = {
 
 export async function confirm(message: string, options: ConfirmOptions = {}): Promise<boolean> {
   const { yes = false, input = process.stdin, output = process.stdout } = options;
-
   if (yes) {
     return true;
   }

@@ -6,7 +6,8 @@
 ## Code style
 
 - Use blank lines to separate logical groups of statements.
-  Keep closely related statements together.
+  Keep closely related statements together, such as a variable
+  declaration and its immediate validation.
 - Organize code from top to bottom, placing higher-level
   functions before the helper functions they call.
 

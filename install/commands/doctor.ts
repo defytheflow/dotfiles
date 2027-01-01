@@ -29,7 +29,6 @@ export function doctor(options: DoctorOptions = {}): string[] {
       }
 
       const path = `${directory}/${entry.name}`;
-
       // A registered directory already covers everything inside it.
       if (sources.includes(path)) {
         continue;

@@ -45,7 +45,6 @@ export function destinationStatus(
       // Avoid adding files through a directory link into another checkout.
       while (parent !== HOME && parent !== dirname(parent)) {
         const entry = lstatSync(parent, { throwIfNoEntry: false });
-
         if (entry && !entry.isDirectory()) {
           return "conflict";
         }
@@ -60,7 +59,6 @@ export function destinationStatus(
     return realpathSync(target) === realpathSync(source) ? "linked" : "conflict";
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
-
     if (code === "ENOENT" || code === "ENOTDIR" || code === "ELOOP") {
       return "conflict";
     }

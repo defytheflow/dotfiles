@@ -15,13 +15,11 @@ type LinkOptions = {
 
 export async function link(names: string[], options: LinkOptions = {}): Promise<void> {
   const pending = previewLinks(names, options);
-
   if (options.dryRun || !pending.length) {
     return;
   }
 
   const approved = await confirm("Apply changes?", { yes: options.yes });
-
   if (!approved) {
     console.log("Cancelled. No changes made.");
     return;
@@ -57,7 +55,6 @@ export async function link(names: string[], options: LinkOptions = {}): Promise<
 
 function previewLinks(names: string[], options: LinkOptions) {
   const { all, dryRun, verbose } = options;
-
   if (all && names.length) {
     throw new Error("Choose named configurations or --all.");
   }
@@ -93,7 +90,6 @@ function previewLinks(names: string[], options: LinkOptions) {
     }
 
     const { sources, platform } = CONFIGS[name];
-
     if (platform && platform !== process.platform) {
       throw new Error(`${name} requires ${platform}.`);
     }
@@ -104,13 +100,11 @@ function previewLinks(names: string[], options: LinkOptions) {
 
     for (const source of sources) {
       const absolute = join(__dirname, "../..", source);
-
       if (!existsSync(absolute)) {
         throw new Error(`Missing source: ${source}`);
       }
 
       const target = destinationFor(source);
-
       if (!target || !isAbsolute(target)) {
         throw new Error(`No absolute destination for ${source}.`);
       }

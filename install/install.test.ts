@@ -76,7 +76,6 @@ test("doctor reports missing and unregistered sources and respects managed direc
     mkdirSync(join(root, "xdg_config/btop"));
 
     const issues = doctor({ root, sources: ["home/.inputrc", "xdg_config/nvim"] });
-
     assert.deepEqual(issues, [
       "Missing source: home/.inputrc",
       "Unregistered configuration: home/.psqlrc",
