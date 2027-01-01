@@ -7,6 +7,8 @@
 
 - Use blank lines to separate logical groups of statements.
   Keep closely related statements together.
+- Organize code from top to bottom, placing higher-level
+  functions before the helper functions they call.
 
 ## JavaScript and TypeScript
 
