@@ -13,6 +13,8 @@ bun --version
 bun install/install.ts --help
 bun install/install.ts list
 bun install/install.ts list configs --verbose
+bun install/install.ts list packages
+bun install/install.ts list packages --verbose
 bun install/install.ts doctor
 bun install/install.ts link --dry-run git tmux
 bun install/install.ts link --dry-run --all
@@ -42,6 +44,15 @@ A configuration with several files may show multiple statuses. Use `-v` to see w
 `home/` and `xdg_config/`. Registered directories cover their entire contents.
 It exits with status 1 for issues and makes no changes. Checks for installed
 symlinks and packages are still planned.
+
+## Package inventory
+
+`list packages` shows the tools selected for future installs. Only `core` and
+`editor` are defaults for the planned `setup` command. All other groups are
+optional. Add `-v` to see the intended package manager for each tool.
+
+This command reads the inventory without checking installed versions, running
+package managers or installing anything.
 
 ## Creating links
 

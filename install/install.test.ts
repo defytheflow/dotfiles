@@ -12,6 +12,7 @@ import { test } from "node:test";
 import { CONFIGS, filesIn } from "./configs";
 import { doctor } from "./commands/doctor";
 import { destinationStatus } from "./destinations";
+import { PACKAGE_GROUPS } from "./packages";
 import { confirm } from "./utils/confirm";
 
 test("confirmation requires explicit approval", async () => {
@@ -124,6 +125,39 @@ test("configuration sources exist and exclude the old profile and VS Code state"
       assert.ok(existsSync(join(__dirname, "..", source)), source);
       assert.ok(!excluded.some(path => path === source || path.startsWith(source + "/")), source);
     }
+  }
+});
+
+test("package groups have unique packages and only core and editor are defaults", () => {
+  const groups = Object.entries(PACKAGE_GROUPS);
+  const defaults = groups.filter(([, group]) => group.default);
+  assert.deepEqual(defaults.map(([name]) => name), ["core", "editor"]);
+
+  const packages = groups.flatMap(([, group]) => Object.values(group.packages).flat());
+  assert.equal(new Set(packages).size, packages.length);
+});
+
+test("list packages works without package managers and leaves the home directory empty", () => {
+  const home = mkdtempSync(join(tmpdir(), "dots-packages-"));
+  const run = cli(home);
+
+  try {
+    const list = run("list", "packages");
+    assert.equal(list.status, 0, list.stderr);
+    assert.match(list.stdout, /core \(default\)\n  bat,/);
+    assert.match(list.stdout, /utilities \(optional\)\n  .*httpie/);
+    assert.doesNotMatch(list.stdout, /\branger\b|\x1b/);
+
+    const verbose = run("list", "packages", "-v");
+    assert.equal(verbose.status, 0, verbose.stderr);
+    assert.match(verbose.stdout, /brew cask +ngrok/);
+    assert.match(verbose.stdout, /go install +gopls, staticcheck/);
+
+    assert.equal(run("list", "packages", "configs").status, 1);
+    assert.equal(run("list", "packages", "--yes").status, 1);
+    assert.deepEqual(readdirSync(home), []);
+  } finally {
+    rmSync(home, { recursive: true, force: true });
   }
 });
 

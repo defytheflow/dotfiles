@@ -2,7 +2,7 @@ import { parseArgs } from "node:util";
 
 import { doctor } from "./commands/doctor";
 import { link } from "./commands/link";
-import { list } from "./commands/list";
+import { listConfigs, listPackages } from "./commands/list";
 
 const COMMANDS = ["list", "link", "install", "shell", "setup", "doctor"];
 
@@ -12,6 +12,7 @@ Requires Bun. No package installation is needed to run this CLI.
 
 Commands:
   list [configs]                 Show configurations by category
+  list packages                  Show packages by group
   doctor                         Check the configuration inventory
   link <configs...>              Create missing links after confirmation
   link --all                     Link applicable non-legacy configs except Zsh
@@ -23,7 +24,7 @@ Planned commands:
 
 Options:
   -h, --help          Show this help
-  -v, --verbose       Show all source and destination paths
+  -v, --verbose       Show paths or package providers
   -n, --dry-run       Preview links without applying them
   -y, --yes           Skip confirmation without replacing existing files
 
@@ -91,15 +92,20 @@ async function main(args: string[]) {
   }
 
   if (command === "list") {
-    if (targets.length > 1 || (targets.length === 1 && targets[0] !== "configs")) {
-      throw new Error("Usage: list [configs] [--verbose]");
+    const [target = "configs"] = targets;
+    if (targets.length > 1 || (target !== "configs" && target !== "packages")) {
+      throw new Error("Usage: list [configs|packages] [--verbose]");
     }
 
     if (values.all || values.yes || values["dry-run"] || values.group !== undefined) {
       throw new Error("Only --verbose and --help are supported with list.");
     }
 
-    return list({ verbose: values.verbose });
+    if (target === "packages") {
+      return listPackages({ verbose: values.verbose });
+    }
+
+    return listConfigs({ verbose: values.verbose });
   }
 
   throw new Error(`Command "${command}" is not implemented yet.`);

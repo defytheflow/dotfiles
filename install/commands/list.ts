@@ -2,13 +2,14 @@ import { join } from "node:path";
 
 import { CONFIGS } from "../configs";
 import { destinationFor, destinationStatus } from "../destinations";
+import { PACKAGE_GROUPS } from "../packages";
 import { style } from "../utils/style";
 
 type ListOptions = {
   verbose?: boolean;
 };
 
-export function list(options: ListOptions = {}): void {
+export function listConfigs(options: ListOptions = {}): void {
   const { verbose = false } = options;
 
   const platforms = { darwin: "macOS", linux: "Linux", win32: "Windows" };
@@ -56,6 +57,23 @@ export function list(options: ListOptions = {}): void {
           console.log(`    ${style("dim", paths)}  ${formatStatus(status)}`);
         }
       }
+    }
+
+    console.log();
+  }
+}
+
+export function listPackages(options: ListOptions = {}): void {
+  for (const [name, group] of Object.entries(PACKAGE_GROUPS)) {
+    const selection = group.default ? "default" : "optional";
+    console.log(style("bold", `${name} (${selection})`));
+
+    if (options.verbose) {
+      for (const [provider, packages] of Object.entries(group.packages)) {
+        console.log(`  ${provider.padEnd(10)}  ${packages.join(", ")}`);
+      }
+    } else {
+      console.log(`  ${Object.values(group.packages).flat().join(", ")}`);
     }
 
     console.log();
