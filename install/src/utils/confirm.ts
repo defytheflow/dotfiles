@@ -1,15 +1,21 @@
 import { createInterface } from "node:readline";
 
 export async function confirm(message: string): Promise<boolean> {
-    const input = createInterface({ input: process.stdin, output: process.stdout });
-    process.stdout.write(`${message} [y/N] `);
+    const prompt = createInterface({
+        input: process.stdin,
+        output: process.stdout,
+    });
 
-    for await (const line of input) {
-        input.close();
+    try {
+        return await new Promise<boolean>(resolve => {
+            prompt.once("SIGINT", () => resolve(false));
+            prompt.once("close", () => resolve(false));
 
-        const answer = line.trim().toLowerCase();
-        return answer === "y" || answer === "yes";
+            prompt.question(`${message} [y/N] `, answer => {
+                resolve(["y", "yes"].includes(answer.trim().toLowerCase()));
+            });
+        });
+    } finally {
+        prompt.close();
     }
-
-    return false;
 }
