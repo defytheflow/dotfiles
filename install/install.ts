@@ -34,108 +34,108 @@ Options:
       --group <name>  Select a package group (repeatable)`;
 
 async function main(args: string[]) {
-  const { values, positionals } = parseArgs({
-    args,
-    allowPositionals: true,
-    options: {
-      help: { type: "boolean", short: "h" },
-      "dry-run": { type: "boolean", short: "n" },
-      yes: { type: "boolean", short: "y" },
-      verbose: { type: "boolean", short: "v" },
-      all: { type: "boolean" },
-      group: { type: "string", multiple: true },
-    },
-  });
-
-  if (args.length === 0 || values.help) {
-    console.log(HELP);
-    return;
-  }
-
-  const [command, ...targets] = positionals;
-  if (!command) {
-    throw new Error("Missing command.");
-  }
-
-  if (!COMMANDS.includes(command)) {
-    throw new Error(`Unknown command: ${command}`);
-  }
-
-  if (command === "install") {
-    checkInventory(getProviderIssues());
-    return install(targets, {
-      all: values.all,
-      dryRun: values["dry-run"],
-      groups: values.group,
-      yes: values.yes,
-      verbose: values.verbose,
+    const { values, positionals } = parseArgs({
+        args,
+        allowPositionals: true,
+        options: {
+            help: { type: "boolean", short: "h" },
+            "dry-run": { type: "boolean", short: "n" },
+            yes: { type: "boolean", short: "y" },
+            verbose: { type: "boolean", short: "v" },
+            all: { type: "boolean" },
+            group: { type: "string", multiple: true },
+        },
     });
-  }
 
-  if (command === "link") {
-    if (values.group !== undefined) {
-      throw new Error("Package groups are unavailable for link.");
+    if (args.length === 0 || values.help) {
+        console.log(HELP);
+        return;
     }
 
-    checkInventory(getConfigIssues());
-    return link(targets, {
-      all: values.all,
-      dryRun: values["dry-run"],
-      verbose: values.verbose,
-      yes: values.yes,
-    });
-  }
-
-  if (command === "doctor") {
-    if (args.length !== 1) {
-      throw new Error("Usage: doctor");
+    const [command, ...targets] = positionals;
+    if (!command) {
+        throw new Error("Missing command.");
     }
 
-    const issues = doctor();
-    if (issues.length === 0) {
-      console.log("Configuration and package inventories look good.");
-    } else {
-      for (const issue of issues) {
-        console.error(issue);
-      }
-
-      process.exitCode = 1;
+    if (!COMMANDS.includes(command)) {
+        throw new Error(`Unknown command: ${command}`);
     }
 
-    return;
-  }
-
-  if (command === "list") {
-    const [target = "configs"] = targets;
-    if (targets.length > 1 || (target !== "configs" && target !== "packages")) {
-      throw new Error("Usage: list [configs|packages] [--verbose]");
+    if (command === "install") {
+        checkInventory(getProviderIssues());
+        return install(targets, {
+            all: values.all,
+            dryRun: values["dry-run"],
+            groups: values.group,
+            yes: values.yes,
+            verbose: values.verbose,
+        });
     }
 
-    if (values.all || values.yes || values["dry-run"] || values.group !== undefined) {
-      throw new Error("Only --verbose and --help are supported with list.");
+    if (command === "link") {
+        if (values.group !== undefined) {
+            throw new Error("Package groups are unavailable for link.");
+        }
+
+        checkInventory(getConfigIssues());
+        return link(targets, {
+            all: values.all,
+            dryRun: values["dry-run"],
+            verbose: values.verbose,
+            yes: values.yes,
+        });
     }
 
-    if (target === "packages") {
-      checkInventory(getProviderIssues());
-      return listPackages({ verbose: values.verbose });
+    if (command === "doctor") {
+        if (args.length !== 1) {
+            throw new Error("Usage: doctor");
+        }
+
+        const issues = doctor();
+        if (issues.length === 0) {
+            console.log("Configuration and package inventories look good.");
+        } else {
+            for (const issue of issues) {
+                console.error(issue);
+            }
+
+            process.exitCode = 1;
+        }
+
+        return;
     }
 
-    checkInventory(getConfigIssues());
-    return listConfigs({ verbose: values.verbose });
-  }
+    if (command === "list") {
+        const [target = "configs"] = targets;
+        if (targets.length > 1 || (target !== "configs" && target !== "packages")) {
+            throw new Error("Usage: list [configs|packages] [--verbose]");
+        }
 
-  throw new Error(`Command "${command}" is not implemented yet.`);
+        if (values.all || values.yes || values["dry-run"] || values.group !== undefined) {
+            throw new Error("Only --verbose and --help are supported with list.");
+        }
+
+        if (target === "packages") {
+            checkInventory(getProviderIssues());
+            return listPackages({ verbose: values.verbose });
+        }
+
+        checkInventory(getConfigIssues());
+        return listConfigs({ verbose: values.verbose });
+    }
+
+    throw new Error(`Command "${command}" is not implemented yet.`);
 }
 
 function checkInventory(issues: string[]) {
-  if (issues.length) {
-    throw new Error(issues.join("\n"));
-  }
+    if (issues.length) {
+        throw new Error(issues.join("\n"));
+    }
 }
 
 main(process.argv.slice(2)).catch(error => {
-  console.error(error instanceof Error ? error.message : error);
-  console.error("Run bun install/install.ts --help for usage.");
+    console.error(error instanceof Error ? error.message : error);
+    console.error("Run bun install/install.ts --help for usage.");
 
-  process.exitCode = 1;
+    process.exitCode = 1;
 });
