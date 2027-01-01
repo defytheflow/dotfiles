@@ -58,6 +58,24 @@ that was missing. “Install via” shows the planned provider for a fresh insta
 
 Listing does not run the tools, check versions or install anything.
 
+## Previewing package installation
+
+```sh
+bun install/install.ts install --dry-run httpie ripgrep
+bun install/install.ts install -n --group utilities
+bun install/install.ts install -n --group core --group editor
+bun install/install.ts install -n --all
+```
+
+Choose package names, one or more groups, or all groups including optional ones.
+Use the names from `list packages`. Repeated selections appear once, in inventory
+order. Add `-v` to see the paths of skipped tools.
+
+The preview prints the proposed command for each missing tool. It assumes the
+required package managers are available and only includes the selected tools.
+It never runs those commands, even with `--yes`. For now, `install` requires
+`--dry-run` (`-n`).
+
 ## Creating links
 
 Run `bun install/install.ts link git tmux` to review the plan and confirm once.

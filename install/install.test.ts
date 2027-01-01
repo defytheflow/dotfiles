@@ -199,6 +199,66 @@ test("package detection uses executable names and PATH order without running too
   }
 });
 
+test("install previews names, groups and all packages without running commands", () => {
+  const home = mkdtempSync(join(tmpdir(), "dots-plan-"));
+  const bin = join(home, "bin");
+  const run = cli(home, { path: bin });
+
+  try {
+    mkdirSync(bin);
+
+    for (const command of ["brew", "npm", "pnpm", "pipx", "go", "rg"]) {
+      writeFileSync(join(bin, command), '#!/bin/sh\necho ran > "$HOME/ran"\n', { mode: 0o755 });
+    }
+
+    const named = run("install", "-nv", "httpie", "ripgrep", "httpie");
+    assert.equal(named.status, 0, named.stderr);
+    assert.match(named.stdout, /✓ skip +ripgrep +.*bin\/rg/);
+    assert.match(named.stdout, /\+ install +httpie +brew install httpie/);
+    assert.match(named.stdout, /Install 1 · Skip 1/);
+
+    const groups = run("install", "-n", "--group", "editor", "--group", "go", "--group", "go");
+    assert.equal(groups.status, 0, groups.stderr);
+    assert.match(groups.stdout, /brew install neovim/);
+    assert.match(groups.stdout, /go install golang.org\/x\/tools\/gopls@latest/);
+    assert.match(groups.stdout, /go install honnef.co\/go\/tools\/cmd\/staticcheck@latest/);
+    assert.match(groups.stdout, /Install 4 · Skip 1/);
+
+    const all = run("install", "--dry-run", "--all", "--yes");
+    assert.equal(all.status, 0, all.stderr);
+    assert.match(all.stdout, /Dry run — no changes/);
+    assert.match(all.stdout, /brew install --cask ngrok/);
+    assert.match(all.stdout, /npm install --global @antfu\/ni/);
+    assert.match(all.stdout, /pnpm add --global typescript/);
+    assert.match(all.stdout, /pipx install pipenv/);
+    assert.ok(all.stdout.includes(`Install ${PACKAGE_COUNT - 4} · Skip 4`));
+    assert.deepEqual(readdirSync(home), ["bin"]);
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test("install rejects invalid selections before printing any plan", () => {
+  const home = mkdtempSync(join(tmpdir(), "dots-invalid-"));
+  const run = cli(home);
+
+  try {
+    for (const args of [
+      [], ["bat", "unknown"], ["--group", "constructor"], ["--group", "core", "bat"],
+      ["--all", "bat"], ["--all", "--group", "core"],
+    ]) {
+      const result = run("install", "-n", ...args);
+      assert.equal(result.status, 1, args.join(" "));
+      assert.equal(result.stdout, "");
+    }
+
+    assert.equal(run("install", "--yes", "httpie").status, 1);
+    assert.deepEqual(readdirSync(home), []);
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
 test("previews and unsupported commands leave the home directory unchanged", () => {
   const home = mkdtempSync(join(tmpdir(), "dots-test-"));
   const profile = join(home, ".zprofile");

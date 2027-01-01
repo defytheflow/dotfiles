@@ -1,4 +1,4 @@
-type Provider = "brew" | "brew cask" | "npm" | "pnpm" | "pipx" | "go install";
+export type Provider = "brew" | "brew cask" | "npm" | "pnpm" | "pipx" | "go install";
 
 type PackageGroup = {
   default: boolean;
