@@ -1,4 +1,5 @@
 import { installPackages } from "./commands/install";
+import { linkConfigs } from "./commands/link";
 
 async function main(args: string[]) {
     const [command, ...targets] = args;
@@ -8,8 +9,13 @@ async function main(args: string[]) {
             await installPackages(targets);
             break;
 
+        case "link":
+            await linkConfigs(targets);
+            break;
+
         default:
             console.error("Usage: bun dots install [package ...]");
+            console.error("       bun dots link [config ...]");
             process.exitCode = 1;
     }
 }
