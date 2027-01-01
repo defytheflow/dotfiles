@@ -49,7 +49,9 @@ test("doctor reports missing and unregistered sources and respects managed direc
     writeFileSync(join(root, "xdg_config/nvim/init.lua"), "");
     mkdirSync(join(root, "xdg_config/btop"));
 
-    assert.deepEqual(doctor(root, ["home/.inputrc", "xdg_config/nvim"]), [
+    const issues = doctor({ root, sources: ["home/.inputrc", "xdg_config/nvim"] });
+
+    assert.deepEqual(issues, [
       "Missing source: home/.inputrc",
       "Unregistered configuration: home/.psqlrc",
       "Unregistered configuration: xdg_config/btop",
@@ -72,7 +74,7 @@ test("filesIn lists visible files and links in order, skipping directories", () 
     symlinkSync("css.json", join(dir, "scss.json"));
     writeFileSync(join(dir, "example.txt"), "");
 
-    assert.deepEqual(filesIn("snippets", root), [
+    assert.deepEqual(filesIn("snippets", { root }), [
       "snippets/css.json",
       "snippets/example.txt",
       "snippets/scss.json",

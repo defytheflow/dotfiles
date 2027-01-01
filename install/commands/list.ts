@@ -17,7 +17,13 @@ function formatStatus(status: string) {
   }
 }
 
-export function list(verbose: boolean) {
+type ListOptions = {
+  verbose?: boolean;
+};
+
+export function list(options: ListOptions = {}) {
+  const { verbose = false } = options;
+
   const platforms = { darwin: "macOS", linux: "Linux", win32: "Windows" };
   const width = Math.max(...Object.keys(CONFIGS).map(name => name.length));
 

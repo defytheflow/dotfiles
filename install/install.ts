@@ -68,7 +68,10 @@ function main(args: string[]) {
       throw new Error("Use link --dry-run without --yes or --group.");
     }
 
-    return previewLinks(targets, values.all ?? false, values.verbose ?? false);
+    return previewLinks(targets, {
+      all: values.all,
+      verbose: values.verbose,
+    });
   }
 
   if (command === "doctor") {
@@ -100,7 +103,7 @@ function main(args: string[]) {
       throw new Error("Only --verbose and --help are supported with list.");
     }
 
-    return list(values.verbose ?? false);
+    return list({ verbose: values.verbose });
   }
 
   throw new Error(`Command "${command}" is not implemented yet.`);

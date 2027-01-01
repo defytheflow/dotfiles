@@ -3,10 +3,17 @@ import { join } from "node:path";
 
 import { CONFIGS } from "../configs";
 
-export function doctor(
-  root = join(__dirname, "../.."),
-  sources = Object.values(CONFIGS).flatMap(config => config.sources),
-) {
+type DoctorOptions = {
+  root?: string;
+  sources?: string[];
+};
+
+export function doctor(options: DoctorOptions = {}) {
+  const {
+    root = join(__dirname, "../.."),
+    sources = Object.values(CONFIGS).flatMap(config => config.sources),
+  } = options;
+
   const issues: string[] = [];
 
   for (const source of sources) {

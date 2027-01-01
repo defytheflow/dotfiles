@@ -8,7 +8,9 @@ type Config = {
 };
 
 // Keep private files outside these directories. All visible files and links are included.
-export function filesIn(directory: string, root = join(__dirname, "..")) {
+export function filesIn(directory: string, options: { root?: string } = {}) {
+  const { root = join(__dirname, "..") } = options;
+
   return readdirSync(join(root, directory), { withFileTypes: true })
     .filter(entry => !entry.name.startsWith(".") && !entry.isDirectory())
     .map(entry => `${directory}/${entry.name}`)

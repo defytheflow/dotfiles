@@ -5,7 +5,14 @@ import { CONFIGS } from "../configs";
 import { destinationFor, destinationStatus } from "../destinations";
 import { style } from "../utils/style";
 
-export function previewLinks(names: string[], all: boolean, verbose: boolean) {
+type LinkOptions = {
+  all?: boolean;
+  verbose?: boolean;
+};
+
+export function previewLinks(names: string[], options: LinkOptions = {}) {
+  const { all = false, verbose = false } = options;
+
   if (all && names.length) {
     throw new Error("Choose named configurations or --all.");
   }
