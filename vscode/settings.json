@@ -12,7 +12,7 @@
 
   //* Inlay Hints.
   // bind is the same as switch languages on mac os
-  "editor.inlayHints.enabled": "on",
+  "editor.inlayHints.enabled": "off",
   "editor.inlayHints.padding": true,
 
   //* Unicode.
@@ -950,7 +950,7 @@
   "console-ninja.showWhatsNew": false,
   "workbench.editor.tabActionLocation": "right",
   "python.analysis.typeCheckingMode": "strict",
-  "workbench.activityBar.location": "top",
+  "workbench.activityBar.location": "default",
   "git.openRepositoryInParentFolders": "never",
   "python.defaultInterpreterPath": "/opt/homebrew/bin/python3",
   "editor.minimap.enabled": false,
