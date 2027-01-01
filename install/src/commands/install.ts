@@ -1,11 +1,20 @@
 import { execFileSync, spawnSync } from "node:child_process";
 
-import { BREW_PACKAGES, NPM_PACKAGES, PIPX_PACKAGES } from "../packages";
+import { BREW_PACKAGES, INSTALL_COMMANDS, NPM_PACKAGES, PIPX_PACKAGES } from "../packages";
 import { confirm } from "../utils/confirm";
+
+type Packages = {
+    brew: string[];
+    npm: string[];
+    pipx: string[];
+};
 
 export async function install(requested: string[]): Promise<void> {
     const packages = requested.length ? [...new Set(requested)] : BREW_PACKAGES;
-    const commands = buildInstallCommands(packages);
+
+    const selected = selectPackages(packages);
+    const missing = detectMissingPackages(selected);
+    const commands = buildInstallCommands(missing);
     if (!commands.length) {
         console.log("All requested tools are already installed.");
         return;
@@ -36,34 +45,44 @@ export async function install(requested: string[]): Promise<void> {
     }
 }
 
-function buildInstallCommands(packages: string[]) {
+function selectPackages(packages: string[]): Packages {
     const known = [...BREW_PACKAGES, ...NPM_PACKAGES, ...PIPX_PACKAGES];
     const unknown = packages.filter((name) => !known.includes(name));
     if (unknown.length) {
         throw new Error(`Unknown packages: ${unknown.join(", ")}`);
     }
 
-    const brew = packages.filter((name) => BREW_PACKAGES.includes(name));
-    const npm = packages.filter((name) => NPM_PACKAGES.includes(name));
-    const pipx = packages.filter((name) => PIPX_PACKAGES.includes(name) && !hasCommand(name));
+    return {
+        brew: packages.filter((name) => BREW_PACKAGES.includes(name)),
+        npm: packages.filter((name) => NPM_PACKAGES.includes(name)),
+        pipx: packages.filter((name) => PIPX_PACKAGES.includes(name)),
+    };
+}
+
+function detectMissingPackages(packages: Packages): Packages {
+    const brew = [...packages.brew];
+    const pipx = packages.pipx.filter((name) => !hasCommand(name));
     if (pipx.length && !hasCommand("pipx")) {
         brew.push("pipx");
     }
 
+    const npm = packages.npm.length ? getMissingNpmPackages(packages.npm) : [];
+    return { brew, npm, pipx };
+}
+
+function buildInstallCommands(packages: Packages): string[][] {
     const commands: string[][] = [];
-    if (brew.length) {
-        commands.push(["brew", "install", ...brew]);
+
+    if (packages.brew.length) {
+        commands.push([...INSTALL_COMMANDS.brew, ...packages.brew]);
     }
 
-    if (npm.length) {
-        const missing = getMissingNpmPackages(npm);
-        if (missing.length) {
-            commands.push(["npm", "install", "--global", ...missing]);
-        }
+    if (packages.npm.length) {
+        commands.push([...INSTALL_COMMANDS.npm, ...packages.npm]);
     }
 
-    for (const name of pipx) {
-        commands.push(["pipx", "install", name]);
+    for (const name of packages.pipx) {
+        commands.push([...INSTALL_COMMANDS.pipx, name]);
     }
 
     return commands;

@@ -25,3 +25,9 @@ export const PIPX_PACKAGES = [
     "flake8",
     "isort",
 ];
+
+export const INSTALL_COMMANDS = {
+    brew: ["brew", "install"],
+    npm: ["npm", "install", "--global"],
+    pipx: ["pipx", "install"],
+};
