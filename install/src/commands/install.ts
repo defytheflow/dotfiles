@@ -10,12 +10,12 @@ type Packages = {
 };
 
 export async function install(requested: string[]): Promise<void> {
-    const packages = requested.length ? [...new Set(requested)] : BREW_PACKAGES;
+    const packages = requested.length > 0 ? [...new Set(requested)] : BREW_PACKAGES;
 
     const selected = selectPackages(packages);
     const missing = detectMissingPackages(selected);
     const commands = buildInstallCommands(missing);
-    if (!commands.length) {
+    if (commands.length === 0) {
         console.log("All requested tools are already installed.");
         return;
     }
@@ -48,7 +48,7 @@ export async function install(requested: string[]): Promise<void> {
 function selectPackages(packages: string[]): Packages {
     const known = [...BREW_PACKAGES, ...NPM_PACKAGES, ...PIPX_PACKAGES];
     const unknown = packages.filter((name) => !known.includes(name));
-    if (unknown.length) {
+    if (unknown.length > 0) {
         throw new Error(`Unknown packages: ${unknown.join(", ")}`);
     }
 
@@ -62,22 +62,22 @@ function selectPackages(packages: string[]): Packages {
 function detectMissingPackages(packages: Packages): Packages {
     const brew = [...packages.brew];
     const pipx = packages.pipx.filter((name) => !hasCommand(name));
-    if (pipx.length && !hasCommand("pipx")) {
+    if (pipx.length > 0 && !hasCommand("pipx")) {
         brew.push("pipx");
     }
 
-    const npm = packages.npm.length ? getMissingNpmPackages(packages.npm) : [];
+    const npm = packages.npm.length > 0 ? getMissingNpmPackages(packages.npm) : [];
     return { brew, npm, pipx };
 }
 
 function buildInstallCommands(packages: Packages): string[][] {
     const commands: string[][] = [];
 
-    if (packages.brew.length) {
+    if (packages.brew.length > 0) {
         commands.push([...INSTALL_COMMANDS.brew, ...packages.brew]);
     }
 
-    if (packages.npm.length) {
+    if (packages.npm.length > 0) {
         commands.push([...INSTALL_COMMANDS.npm, ...packages.npm]);
     }
 
