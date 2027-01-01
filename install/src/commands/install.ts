@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
-import { createInterface } from "node:readline";
-import { BREW_PACKAGES } from "../packages.js";
+
+import { BREW_PACKAGES } from "../packages";
+import { confirm } from "../utils/confirm";
 
 export async function installPackages(requested: string[]): Promise<void> {
     const packages = requested.length ? [...new Set(requested)] : BREW_PACKAGES;
@@ -10,7 +11,7 @@ export async function installPackages(requested: string[]): Promise<void> {
     }
 
     console.log(`brew install ${packages.join(" ")}`);
-    if (!(await confirmInstall())) {
+    if (!(await confirm("Install these packages?"))) {
         console.log("Cancelled.");
         return;
     }
@@ -24,18 +25,4 @@ export async function installPackages(requested: string[]): Promise<void> {
     }
 
     process.exitCode = result.status ?? 1;
-}
-
-async function confirmInstall() {
-    const input = createInterface({ input: process.stdin, output: process.stdout });
-    process.stdout.write("Install these packages? [y/N] ");
-
-    for await (const line of input) {
-        input.close();
-
-        const answer = line.trim().toLowerCase();
-        return answer === "y" || answer === "yes";
-    }
-
-    return false;
 }

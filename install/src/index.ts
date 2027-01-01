@@ -1,17 +1,17 @@
-import { installPackages } from "./commands/install.js";
+import { installPackages } from "./commands/install";
 
-async function main() {
-    const [command, ...args] = process.argv.slice(2);
+async function main(args: string[]) {
+    const [command, ...targets] = args;
     if (command !== "install") {
         console.error("Usage: bun dots install [package ...]");
         process.exitCode = 1;
         return;
     }
 
-    await installPackages(args);
+    await installPackages(targets);
 }
 
-main().catch((error: Error) => {
+main(process.argv.slice(2)).catch((error: Error) => {
     console.error(error.message);
     process.exitCode = 1;
 });
