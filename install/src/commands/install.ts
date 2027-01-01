@@ -12,8 +12,8 @@ type Packages = {
 export async function install(requested: string[]): Promise<void> {
     const packages = requested.length > 0 ? [...new Set(requested)] : BREW_PACKAGES;
 
-    const selected = selectPackages(packages);
-    const missing = detectMissingPackages(selected);
+    const grouped = groupPackagesByManager(packages);
+    const missing = detectMissingPackages(grouped);
     const commands = buildInstallCommands(missing);
     if (commands.length === 0) {
         console.log("All requested tools are already installed.");
@@ -45,7 +45,7 @@ export async function install(requested: string[]): Promise<void> {
     }
 }
 
-function selectPackages(packages: string[]): Packages {
+function groupPackagesByManager(packages: string[]): Packages {
     const known = [...BREW_PACKAGES, ...NPM_PACKAGES, ...PIPX_PACKAGES];
     const unknown = packages.filter((name) => !known.includes(name));
     if (unknown.length > 0) {
