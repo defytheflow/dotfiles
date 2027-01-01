@@ -5,10 +5,7 @@
 # Created:  22.03.2020
 # Author:   Artyom Danilov (@defytheflow)
 
-# Older login profiles set ZDOTDIR after Zsh has already looked for .zshenv.
-if [[ -z ${_dotfiles_env_loaded:-} && -r "$ZDOTDIR/.zshenv" ]]; then
-  source "$ZDOTDIR/.zshenv"
-fi
+[[ -f "${ZDOTDIR}/.zshenv" ]] && source "${ZDOTDIR}/.zshenv"
 
 ZSH_CACHE="${HOME}/.cache/zsh"
 [[ -d "$ZSH_CACHE" ]] || mkdir -p "$ZSH_CACHE"

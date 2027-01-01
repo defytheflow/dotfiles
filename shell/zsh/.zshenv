@@ -4,24 +4,11 @@
 # Created:  30.03.2020
 # Author:   Artyom Danilov (@defytheflow)
 
-# Keep the first occurrence when a child shell inherits our PATH.
-typeset -U PATH path
+# To run commands installed with `brew`
+export PATH="/opt/homebrew/bin:$PATH"
 
-# Homebrew's database clients are not linked into its main bin directory.
-if [[ -d /opt/homebrew/opt/mysql-client/bin ]]; then
-  path=(/opt/homebrew/opt/mysql-client/bin "${path[@]}")
-fi
-
-if [[ -d /opt/homebrew/opt/libpq/bin ]]; then
-  path=(/opt/homebrew/opt/libpq/bin "${path[@]}")
-fi
-
-path=("$HOME/.local/bin" /opt/homebrew/bin "${path[@]}")
-
-# Only login shells read credentials. Child processes inherit exported values.
-if [[ -o login && -r "$HOME/.config/zsh/credentials.zsh" ]]; then
-  source "$HOME/.config/zsh/credentials.zsh"
-fi
+# To run my custom commands
+export PATH="$HOME/.local/bin:$PATH"
 
 # `node`
 export NODE_REPL_HISTORY="$HOME/.cache/node_repl_history"
@@ -48,6 +35,3 @@ export CXXFLAGS="-std=c++20 -Wall -Wextra -Wpedantic"
 if [[ -r "$HOME/.config/zsh/local.zsh" ]]; then
   source "$HOME/.config/zsh/local.zsh"
 fi
-
-# Shell-local marker for the compatibility check in .zshrc.
-_dotfiles_env_loaded=1
