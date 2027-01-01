@@ -1,5 +1,9 @@
 {
+	"packageManager": "pnpm@12.31.0",
+	"scripts": {
+		"dots": "bun src/index.ts"
+	},
 	"devDependencies": {
-		"@types/node": "^20.8.0"
+		"@types/node": "^26.6.12"
 	}
 }
