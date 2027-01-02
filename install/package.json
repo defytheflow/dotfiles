@@ -1,5 +1,6 @@
 {
+	"packageManager": "pnpm@12.31.0",
 	"devDependencies": {
-		"@types/node": "^20.8.0"
+		"@types/node": "^26.6.12"
 	}
 }
