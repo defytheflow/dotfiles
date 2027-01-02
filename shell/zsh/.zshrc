@@ -181,6 +181,7 @@ ORANGE=214
 RED=203
 GREY=250
 DARK_LAVAND_PURPLE=146
+ARC_UPSTREAM_BLUE='#92a9e9'
 
 # Replacements:
 # %s - displays the current version control system (git, svn, etc.).
@@ -349,6 +350,63 @@ emojis=(
   💯 💤 🃏 '⚛️ ' 🔱 ⚪️
 )
 
+function arc_branch() {
+  # arcadia-wt itself only contains worktrees; it has no branch to display.
+  case "$PWD" in
+    "$HOME/arcadia"|"$HOME/arcadia/"*|"$HOME/arcadia-wt/"*) ;;
+    *) return 0 ;;
+  esac
+
+  # arc info adds ~55 ms to every prompt. Read HEAD with shell builtins to
+  # keep branch updates immediate. Omit the branch if HEAD cannot be parsed.
+  local root="$PWD" head branch remote login ref_line remote_prompt
+  while [[ "$root" != / && ! -r "$root/.arc/HEAD" ]]; do
+    root="${root:h}"
+  done
+
+  if [[ -r "$root/.arc/HEAD" ]] &&
+     IFS= read -r head 2>/dev/null < "$root/.arc/HEAD" &&
+     [[ "$head" =~ '^Symbolic: "([^"\\]+)"$' ]]; then
+    branch="$match[1]"
+  fi
+
+  # Read the configured upstream without running arc on every prompt.
+  if [[ -n "$branch" && -r "$root/.arc/refs/heads/$branch" ]]; then
+    while IFS= read -r ref_line; do
+      if [[ "$ref_line" =~ '^Remote: "([^"\\]+)"$' ]]; then
+        remote="$match[1]"
+        break
+      fi
+    done < "$root/.arc/refs/heads/$branch"
+  fi
+
+  # Keep the slow fallback disabled for now.
+  # if [[ -z "$branch" ]]; then
+  #   branch=$(arc info 2>/dev/null | grep 'branch' | awk -F ': ' '{print $2}')
+  # fi
+
+  if [ -n "$branch" ]; then
+    if [[ -n "$remote" ]]; then
+      # Use Arc's login to distinguish another user's upstream.
+      if [[ -r "$root/.arc/config" ]]; then
+        while IFS= read -r ref_line; do
+          if [[ "$ref_line" =~ '^Login: "([^"\\]+)"$' ]]; then
+            login="$match[1]"
+            break
+          fi
+        done < "$root/.arc/config"
+      fi
+
+      if [[ -n "$login" && "$remote" == "users/$login/$branch" ]]; then
+        remote_prompt="${reset_color}%B%F{$GREY}%F{$ARC_UPSTREAM_BLUE}->${reset_color}"
+      else
+        remote_prompt="${reset_color}->%B%F{$GREY}${remote}${reset_color}"
+      fi
+    fi
+    echo " arc(%B%F{$NIGHT_OWL_GREEN}$branch%b%f${remote_prompt})"
+  fi
+}
+
 _time_='[%D{%H:%M}]'
 # figure out how to not display anything if at home directory and otherwise display full path
 #                            %1~
@@ -361,7 +419,7 @@ NEWLINE=$'\n'
 _char_="${NEWLINE}%B%(?.%F{$GREYISH_WHITE}>%f.%F{$RED}>%f)%b"
 _short_prompt_='${_emoji_} ${_jobs_}${_char_} '
 # don't use ${_short_prompt_} inside _long_prompt_ because emoji() function will not work
-_long_prompt_='${_time_} ${_pwd_}${vcs_info_msg_0_} ${_emoji_} ${_jobs_}${_char_} '
+_long_prompt_='${_time_} ${_pwd_}${vcs_info_msg_0_}$(arc_branch) ${_emoji_} ${_jobs_}${_char_} '
 
 PROMPT=$_long_prompt_
 function short() { PROMPT=$_short_prompt_ }

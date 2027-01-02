@@ -11,6 +11,8 @@ if not vim.loop.fs_stat(lazypath) then
 end
 vim.opt.rtp:prepend(lazypath)
 
+local is_arc_repo = require("defytheflow.vcs").is_arc_repo
+
 -- NOTE: FiraCode Nerd Font makes all the icons inside neovim work.
 
 -- NOTE: Must happen before plugins are required (otherwise wrong leader will be used)
@@ -21,6 +23,11 @@ vim.g.maplocalleader = " "
 require("lazy").setup {
   -- Game to practice basic vim movements
   "ThePrimeagen/vim-be-good",
+
+  {
+    dir = "~/arcadia/junk/moonw1nd/lua/telescope-arc.nvim",
+    cond = is_arc_repo,
+  },
 
   -- "github/copilot.vim",
   {
@@ -266,8 +273,15 @@ require("lazy").setup {
     dependencies = "nvim-tree/nvim-web-devicons",
   },
 
-  -- Git signs/decorations
-  "lewis6991/gitsigns.nvim",
+  -- Git/Arc signs and decorations
+  {
+    "lewis6991/gitsigns.nvim",
+    cond = function() return not is_arc_repo() end,
+  },
+  {
+    dir = vim.fn.expand("~/arcadia/contrib/tier1/gitsigns.arc.nvim"),
+    cond = is_arc_repo,
+  },
 
   -- Git plugin
   "tpope/vim-fugitive",
@@ -342,7 +356,9 @@ require("lazy").setup {
   {
     "nvim-lualine/lualine.nvim",
     dependencies = "nvim-tree/nvim-web-devicons",
-    opts = {},
+    opts = function()
+      return require("plugin.lualine").opts()
+    end,
   },
 
   -- LSP configuration & plugins
