@@ -20,27 +20,27 @@ const HOME_LINKS = [".inputrc", ".ipython/profile_default/ipython_config.py", ".
 const XDG_CONFIG_LINKS = ["ghostty", "git", "nvim", "pgcli", "tmux"];
 const VSCODE_LINKS = ["settings.json", "keybindings.json", "snippets"];
 
-const BREW_PACKAGES = ["bat", "composer", "fastfetch", "fd", "fzf", "git-delta", "gh", "neovim", "pipx", "ripgrep", "tmux", "tree-sitter-cli"];
+const BREW_PACKAGES = ["bat", "composer", "eza", "fastfetch", "fd", "fzf", "git-delta", "gh", "jq", "neovim", "pipx", "ripgrep", "tmux", "tmuxinator", "tree-sitter-cli"];
 const NPM_PACKAGES = ["@antfu/ni", "npkill", "pnpm", "prettier", "sql-formatter"];
 const PIP_PACKAGES = ["black", "flake8", "isort"];
+
+const PACKAGE_EXECUTABLES: Record<string, string> = {
+  "git-delta": "delta",
+  neovim: "nvim",
+  ripgrep: "rg",
+  "tree-sitter-cli": "tree-sitter",
+  "@antfu/ni": "ni",
+};
 
 main();
 
 async function main() {
   await createSymlinks();
   await generateShellProfile();
-  await installPackages("brew", BREW_PACKAGES, brewInstall);
-  await installPackages("npm", NPM_PACKAGES, npmInstall);
-  await installPackages("pip", PIP_PACKAGES, pipInstall);
+  await installPackages("brew", BREW_PACKAGES, "brew install");
+  await installPackages("npm", NPM_PACKAGES, "npm install -g");
+  await installPackages("pipx", PIP_PACKAGES, "pipx install");
 }
-
-const brewInstall: InstallFn = name =>
-  `brew ls --versions "${name}" >/dev/null || brew install "${name}"`;
-
-const npmInstall: InstallFn = name =>
-  `npm list --global "${name}" >/dev/null || npm install -g "${name}"`;
-
-const pipInstall: InstallFn = name => `command -v "${name}" >/dev/null  || pipx install "${name}"`;
 
 async function createSymlinks() {
   for (const name of XDG_CONFIG_LINKS) {
@@ -123,24 +123,23 @@ async function hasMatchingContent(filePath: string, content: string) {
   return stats.isFile() && (await fs.readFile(filePath, "utf8")) === content;
 }
 
-type InstallFn = (packageName: string) => string;
-
-async function installPackages(provider: string, packages: readonly string[], command: InstallFn) {
+async function installPackages(provider: string, packages: readonly string[], installCommand: string) {
   console.log(`Installing ${provider} packages.`);
 
-  await Promise.all(
-    packages.map(async function installPackage(package_: string) {
-      console.log(`Checking that "${package_}" exists.`);
+  for (const packageName of packages) {
+    const executable = PACKAGE_EXECUTABLES[packageName] ?? packageName;
+    console.log(`Checking for "${executable}" on PATH.`);
 
-      const { stdout, stderr } = await exec(command(package_));
+    const { stdout, stderr } = await exec(
+      `command -v "${executable}" >/dev/null || ${installCommand} "${packageName}"`,
+    );
 
-      if (stdout) {
-        console.log(stdout);
-      }
+    if (stdout) {
+      console.log(stdout);
+    }
 
-      if (stderr) {
-        console.log(stderr);
-      }
-    }),
-  );
+    if (stderr) {
+      console.log(stderr);
+    }
+  }
 }
