@@ -32,14 +32,47 @@ const PACKAGE_EXECUTABLES: Record<string, string> = {
   "@antfu/ni": "ni",
 };
 
-main();
+main(process.argv.slice(2)).catch((err: unknown) => {
+  console.error(err instanceof Error ? err.message : err);
+  process.exitCode = 1;
+});
 
-async function main() {
-  await createSymlinks();
-  await generateShellProfile();
-  await installPackages("brew", BREW_PACKAGES, "brew install");
-  await installPackages("npm", NPM_PACKAGES, "npm install -g");
-  await installPackages("pipx", PIP_PACKAGES, "pipx install");
+async function main(args: string[]) {
+  const { positionals } = util.parseArgs({ args, allowPositionals: true });
+  const [command] = positionals;
+  if (!command) {
+    printHelp();
+    return;
+  }
+
+  if (positionals.length > 1) {
+    throw new Error("Expected a single command. Run bun dots for help.");
+  }
+
+  switch (command) {
+    case "install":
+      await installPackages("brew", BREW_PACKAGES, "brew install");
+      await installPackages("npm", NPM_PACKAGES, "npm install -g");
+      await installPackages("pipx", PIP_PACKAGES, "pipx install");
+      return;
+
+    case "link":
+      return createSymlinks();
+
+    case "shell":
+      return generateShellProfile();
+
+    default:
+      throw new Error(`Unknown command: ${command}. Run bun dots for help.`);
+  }
+}
+
+function printHelp() {
+  console.log(`Usage: bun dots <command>
+
+  install   Install packages
+  link      Create configuration symlinks
+  shell     Create ~/.zprofile`);
 }
 
 async function createSymlinks() {
